@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Game, WIDTHS, BW, BH, PADDLE_Y } from '../js/engine.js'
+import { Game, WIDTHS, W, BW, BH, PADDLE_Y } from '../js/engine.js'
 import { CAPS, BRICKS, BALL_TIME } from '../js/catalog.js'
 import { S } from '../js/strings.js'
 import { PADDLES, BALLS, hasSign } from '../js/draw.js'
@@ -47,6 +47,15 @@ test('bombes et intrus : un choc rétrécit, un tir n’arrête que les non blin
   const g = make([['1', 0, 0]]); g.foes = [{ kind: 'bomb', armor: true, x: 220, y: PADDLE_Y - 20, vy: 200, t: 0 }]; run(g, 0.3)
   assert.equal(g.kit.width, -1); assert.equal(g.lives, 3)
   for (const type of 'nN') { const n = make([[type, 5, 0], ['1', 0, 0]]); n.damage(n.bricks[0], 1); run(n, 6); assert.equal(n.foes.length, 0, 'il finit par sortir ou toucher') }
+})
+
+test('en mode tir, toutes les colonnes sont à portée, bords compris', () => {
+  for (const gun of [1, 2]) for (const width of [-2, 0, 2]) for (const side of [0, W]) {
+    const g = make([['1', 0, 0], ['1', 10, 0], ['1', 5, 0]]); g.kit = { width, speed: 0, gun }; g.balls[0].stuck = true
+    g.paddle.target = side; run(g, 1); g.shots = []; g.launch(); g.balls[0].y = 300; g.balls[0].vx = 0; g.balls[0].vy = 0.0001
+    run(g, 0.7); assert.ok(g.shots.some((s) => side ? s.x > W - 40 && s.x < W : s.x > 0 && s.x < 40), `${gun} ${width} ${side}`)
+    g.kit.gun = 0; run(g, 0.5); assert.ok(g.paddle.x >= g.paddle.w / 2 - 0.01 && g.paddle.x <= W - g.paddle.w / 2 + 0.01, 'sans canon, elle revient entière')
+  }
 })
 
 test('un bonus tiré est toujours utile', () => {

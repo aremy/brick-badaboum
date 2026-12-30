@@ -7,6 +7,7 @@ export const BW = W / COLS, BH = 21, TOP = 40
 export const WIDTHS = [50, 66, 86, 110, 134] // du cran -2 au cran +2
 const STEP = 1 / 240
 const MAX_BALLS = 9
+const GUN_EDGE = 10 // distance minimale entre le canon central et le mur
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 /** Équipement de la raquette : gardé d'un niveau à l'autre. */
@@ -79,7 +80,11 @@ export class Game {
       const max = [520, 1100, 2200][this.kit.speed + 1] * dt
       p.x += clamp(p.target - p.x, -max, max)
     }
-    p.x = clamp(p.x, p.w / 2, W - p.w / 2)
+    // Avec un seul canon, au centre, la raquette dépasse du terrain pour viser les briques du bord.
+    // Avec deux canons, chacun atteint déjà son bord. Le retour se fait en douceur.
+    p.over = clamp((p.over || 0) + (this.kit.gun === 1 ? dt : -dt) * 6, 0, 1)
+    const edge = p.w / 2 + (GUN_EDGE - p.w / 2) * p.over
+    p.x = clamp(p.x, edge, W - edge)
 
     // Effets temporaires de la balle
     if (!waiting) for (const [k, zero] of [['size', 0], ['pace', 0], ['power', null]]) {
