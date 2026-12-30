@@ -1,9 +1,9 @@
 import { Game, W, H, freshKit, levelBricks } from './engine.js'
 import { Bot } from './bot.js'
-import { View } from './render.js'
+import { View, sharp } from './render.js'
 import { BRICKS, CAPS } from './catalog.js'
 import { COUNT, PAR, WORLDS, worldOf } from './levels.js'
-import { brick, capsule, gloss, PADDLES, BALLS } from './draw.js'
+import { brick, capsule, PADDLES, BALLS } from './draw.js'
 import { paintFrame, SIDE, TOP_BAR, FOOT } from './frame.js'
 import { S } from './strings.js'
 import { save, keep, erase } from './store.js'
@@ -60,7 +60,7 @@ function dressUp() { view.paddle = PADDLES.find((p) => p.id === save.paddle) || 
 const ruler = document.createElement('canvas').getContext('2d')
 /** Pose un mot sur toute la largeur `width`, haut à `y`. Rend une brique par lettre et le bas du mot. */
 function wall(word, y, width, gap, inks) {
-  const measure = (px) => { ruler.font = `800 ${px}px "Saira", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
+  const measure = (px) => { ruler.font = `600 expanded ${px}px "Saira", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
   const wide = (list) => list.reduce((n, m) => n + m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 0)
   const px = 100 * (width - gap * (word.length - 1)) / wide(measure(100)), sizes = measure(px), hh = Math.max(...sizes.map((m) => m.actualBoundingBoxAscent + m.actualBoundingBoxDescent))
   let x = (W - width) / 2
@@ -70,7 +70,7 @@ function wall(word, y, width, gap, inks) {
   })
 }
 function demo() {
-  const top = wall('BRICK', 34, 392, 8, ['#eef4fb']), low = wall('BADABOUM', 34 + top[0].h + 14, 392, 5, ['#ff7a1f'])
+  const top = wall('BRICK', 34, 392, 8, ['#f2f6fb']), low = wall('BADABOUM', 34 + top[0].h + 18, 392, 5, [world().inks[0]])
   view.clear()
   game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
   game.bricks.forEach((k, i) => { k.hp = k.max = 3; k.col = i * 2 })
@@ -208,11 +208,11 @@ const SCREENS = {
     let sure = false
     return [h('nav', {}, flip('sound'), flip('shake'), 'vibrate' in navigator && flip('buzz'), document.fullscreenEnabled && row('full', t('full'), t(document.fullscreenElement ? 'on' : 'off'), fullscreen), row('lang', t('language'), L ? 'English' : 'Français', () => { setLang(L ? 'fr' : 'en'); keep() }),
       offer && item(t('install'), async () => { const o = offer; offer = null; await o.prompt(); show() }, 'install'),
-      item(t('reset'), (e) => { if (!sure) { sure = true; e.currentTarget.textContent = t('resetSure') } else { erase(); dressUp(); paint(1); demo(); view.plain(); e.currentTarget.textContent = t('resetDone'); e.currentTarget.disabled = true } }, 'danger')),
+      item(t('reset'), (e) => { if (!sure) { sure = true; e.currentTarget.textContent = t('resetSure') } else { erase(); dressUp(); paint(1); demo(); view.wipe(); e.currentTarget.textContent = t('resetDone'); e.currentTarget.disabled = true } }, 'danger')),
       h('p', { class: 'lead' }, t(navigator.standalone === false && navigator.maxTouchPoints > 1 ? 'installIos' : 'keys')), h('p', { class: 'lead' }, t('privacy')), backItem()]
   },
 }
-const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }, 1.5) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c); if (!i.raw) gloss(c) }, 1.9))
+const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }, 1.5) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c) }, 1.9))
 function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }
 document.addEventListener('fullscreenchange', () => { if (screen === 'settings') show('.full') })
 function toggle(k) { save[k] = !save[k]; sound.on = save.sound; view.shaking = save.shake; keep(); if (save.sound) wake() }
@@ -228,12 +228,17 @@ function show(mark) {
     bar.replaceChildren(h('b', { class: 'lcd' }, t('level', { n: game.level })), dials.lives, dials.time, dials.score, button(h('i'), pause, 'pause', { 'aria-label': t('pause') }))
   } else {
     bar.replaceChildren(screen === 'home' ? h('span') : h('h1', {}, t(screen)), h('span', { class: 'lcd sum' }, starPic(true), h('span', { 'aria-label': t('stars', { n: total(save), m: COUNT * 3 }) }, `${total(save)} / ${COUNT * 3}`)))
-    if (screen !== 'home') view.plain()
+    if (screen !== 'home') view.wipe()
     ;(panel.querySelector(mark || '.main, .here, [aria-selected=true]') || panel.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true })
   }
   panel.classList.toggle('enter', moved)
 }
-function digits(e, v) { if (e.dataset.v !== v) { e.dataset.v = v; e.replaceChildren(...[...v].map((x) => h('i', { class: /\d/.test(x) ? 'd' : '' }, x))) } }
+/** Ne touche que les chiffres qui changent : le score bouge à chaque brique */
+function digits(e, v) {
+  if (e.dataset.v === v) return
+  e.dataset.v = v; while (e.children.length < v.length) e.append(h('i')); while (e.children.length > v.length) e.lastChild.remove()
+  for (let i = 0; i < v.length; i++) { const d = e.children[i]; if (d.textContent !== v[i]) { d.textContent = v[i]; d.className = v[i] === ':' ? '' : 'd' } }
+}
 function dial() {
   digits(dials.score, String(game.score).padStart(6, '0')); const par = PAR[game.level - 1]
   digits(dials.time, clock(Math.max(0, Math.ceil(par - game.time)))); dials.time.classList.toggle('late', game.time > par)
@@ -303,12 +308,10 @@ function react(e) {
   if (e.type === 'won') win()
   if (e.type === 'over') lose()
 }
-let then = 0, pace = 1 / 60
+let then = 0
 function frame(now) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.05, (now - then) / 1000 || 0); then = now
-  // Appareil lent : on garde la cadence et on se passe des lumières
-  if (live() && dt < 0.05) { pace += (dt - pace) * 0.012; if (pace > 0.024) view.thrift = true }
   const still = !playing() && (calm.matches || screen !== 'home')
   tempo = Math.min(1, tempo + dt * 1.8)
   // Un choc fort arrête l'image un instant ; la dernière brique la ralentit
@@ -327,7 +330,7 @@ function frame(now) {
 
 /** Tout l'écran est une seule image qu'on agrandit d'un bloc : terrain, cadre et textes gardent leurs proportions */
 function furnish() {
-  const f = field.getBoundingClientRect(); if (f.width) paintFrame($('#frame'), world(), { u: unit, x: f.left, y: f.top, w: W, h: H })
+  const f = field.getBoundingClientRect(); if (f.width) paintFrame($('#frame'), world(), { u: unit, x: f.left, y: f.top, w: W, h: H, r: sharp() })
 }
 function resize() {
   unit = Math.min(innerWidth / (W + 2 * SIDE), innerHeight / (H + TOP_BAR + FOOT))
@@ -338,7 +341,7 @@ addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
 look = save.open; dressUp(); paint(save.open); demo(); resize()
 // Les lettres du titre se mesurent une fois la police arrivée
-Promise.all(['800 20px "Saira"', '800 condensed 20px "Saira"', '600 semi-condensed 20px "Saira"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
+Promise.all(['600 20px "Saira"', '600 expanded 20px "Saira"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); furnish(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
 
 // ---- Application : installation, jeu hors connexion, mises à jour
 async function setUpApp() {

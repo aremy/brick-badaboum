@@ -11,18 +11,18 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 | `js/engine.js` | Les règles, sans affichage ni son. Émet des événements dans `game.events` |
 | `js/bot.js` | Joueur automatique : anime l'accueil, vérifie les niveaux dans les tests |
 | `js/draw.js` | Dessin des briques, gélules, ennemis, raquettes et balles à gagner |
-| `js/render.js` | Une image de jeu : décor, ombres, effets |
-| `js/terrain.js`, `frame.js` | Le sol en cubes ; ce qui entoure le terrain |
+| `js/render.js` | Une image de jeu : objets et effets |
+| `js/frame.js` | Le décor fixe, un tracé par monde |
 | `js/main.js` | Écrans, commandes, boucle |
 | `js/strings.js`, `store.js`, `progress.js`, `sound.js` | Textes, sauvegarde, étoiles et récompenses, sons |
 
 ## Décisions
 
-- **Style** : arcade nerveuse et nette, référence donnée par l'auteur : Nex Machina (ne rien en copier : ni noms, ni dessins, ni sons). Sol sombre en cubes (`terrain.js`) qui se soulève au passage des ondes ; briques en blocs francs qui éclatent en leurs propres cubes ; lumière additive réservée à la balle et aux impacts (ni contour lumineux partout, ni halo sur les menus). Les éclats rétrécissent au lieu de fondre. Un seul écran agrandi d'un bloc (1rem = 10 unités de jeu), menus en lignes de texte choisis aux flèches, à la souris ou au doigt ; des pages qu'on tourne, aucun défilement. Essayés et écartés : jouet des années 70, pixels, néon, version claire, sombre épuré (trop « application web »), métal riveté et biseaux (trop « début des années 90 »).
-- **Impacts** : arrêt de deux images sur une explosion (`view.stop`), ralenti sur la dernière brique, secousse courte. Rien de tout cela avec `prefers-reduced-motion`.
+- **Style** : minimaliste et moderne, inspiré de Tron et Matrix (sans rien en copier) : fond presque noir, traits fins, aplats, une couleur dominante par monde et une seule qui contraste, briques qui se défont en chiffres. Ni halo ni lueur : l'auteur ne veut pas de néon cliché. Un seul écran agrandi d'un bloc (1rem = 10 unités de jeu), menus en lignes de texte ; des pages qu'on tourne, aucun défilement. Essayés et écartés : jouet des années 70, pixels, néon, version claire, « application web », métal riveté années 90, sol en cubes et lumières (trop chargé, trop lourd).
+- **Fluidité** : l'absence de saccade passe avant tout, sans réglage automatique de la qualité. Le décor est une image fixe sous un canvas transparent ; par image, seulement des aplats, des traits et des dessins gardés (`stamp`). Jamais `shadowBlur`, dégradé, mélange ou aplat plein écran dans `render.js`.
+- **Impacts** : nervosité à la Nex Machina. Arrêt de deux images sur une explosion (`view.stop`), ralenti sur la dernière brique, secousse courte. Rien de tout cela avec `prefers-reduced-motion`.
 - **Rythme** : l'auteur veut que ça avance. Balle de 400 à 520 px/s au départ, jusqu'à +28 % en cours d'échange, chutes rapides, coup de pouce dès 4 s sans brique cassée quand il en reste 8 ou moins, léger guidage pour les 4 dernières. Après tout changement de vitesse, recalculer `PAR`.
-- **Mouvement** : entrée des briques en vague, voisines écartées par les chocs, raquette qui penche, balle étirée, décor qui glisse. Tout s'efface avec `prefers-reduced-motion`.
-- **Ombres** : le flou (`shadowBlur`) seulement dans les dessins gardés en mémoire (`stamp`), jamais à chaque image.
+- **Mouvement** : entrée des briques en vague, voisines écartées par les chocs, raquette qui penche, balle étirée. Tout s'efface avec `prefers-reduced-motion`.
 - **Effets** : raquette = permanent jusqu'au contraire, d'un niveau à l'autre et même après une balle perdue. Balle = 14 secondes. Le contraire annule d'abord.
 - **Lisibilité** : bonus et malus se distinguent par la forme, pas seulement par la couleur. Chaque brique a son signe.
 - **Équité** : rien à acheter. Un ennemi ne coûte jamais une balle. Aide gratuite après 3 échecs, passage possible après 6. Quand il reste peu de briques et que rien ne casse, un bonus utile tombe.
