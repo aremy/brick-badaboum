@@ -24,6 +24,7 @@ const SCALE = [0, 2, 4, 7, 9]
 const note = (n) => 262 * 2 ** ((SCALE[n % 5] + 12 * Math.floor(n / 5)) / 12)
 const arp = (l, gap, o) => l.forEach((n, i) => tone(note(n), 0.18, { ...o, at: i * gap }))
 const SOUNDS = {
+  move: () => tone(520, 0.04, { type: 'square', v: 0.05, to: 700 }),
   break: (e) => { tone(note(Math.min(14, e.combo)), 0.16, { v: 0.4 }); noise(0.06, 2400, 0.16) }, // la gamme monte avec la série
   hit: () => tone(200, 0.08, { type: 'square', v: 0.12, to: 150 }), clank: () => { tone(1250, 0.07, { type: 'square', v: 0.07 }); tone(1870, 0.09, { v: 0.12 }) },
   wall: () => tone(170, 0.05, { v: 0.16 }), paddle: () => tone(150, 0.1, { v: 0.5, to: 95 }), stick: () => tone(120, 0.12, { v: 0.4, to: 240 }), launch: () => tone(180, 0.14, { v: 0.35, to: 520 }),

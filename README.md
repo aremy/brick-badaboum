@@ -36,4 +36,4 @@ Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, ch
 
 ## Police
 
-[Funnel Display](https://fonts.google.com/specimen/Funnel+Display), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
+[Russo One](https://fonts.google.com/specimen/Russo+One) et [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.

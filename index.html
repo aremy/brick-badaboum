@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Brick Badaboum</title>
-<meta name="claude:search" content="A brick-breaker game in the tradition of Breakout and Arkanoid, with 100 hand-drawn levels, falling bonuses and penalties, 18 kinds of bricks, an illustrated encyclopedia and paddles and balls to unlock with stars. Contemporary dark look: deep muted fields, fine curves, matte colours, no neon glow. In French and English.">
+<meta name="claude:search" content="A brick-breaker game in the tradition of Breakout and Arkanoid, with 100 hand-drawn levels, falling bonuses and penalties, 18 kinds of bricks, an illustrated encyclopedia and paddles and balls to unlock with stars. Looks like a 1990s PC game: metal frame, bevelled bricks, tiled backgrounds, text menus. In French and English.">
 <meta name="description" content="Un casse-brique de 100 niveaux : bonus, bombes, intrus et briques à surprises. Gratuit, sans publicité ni achat.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#09131a">
@@ -18,10 +18,10 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<canvas id="frame" aria-hidden="true"></canvas>
 <main id="app">
   <div id="bar"></div>
-  <div id="field"><canvas aria-hidden="true"></canvas></div>
-  <div id="panel"></div>
+  <div id="field"><canvas aria-hidden="true"></canvas><div id="panel"></div></div>
   <noscript>Brick Badaboum a besoin de JavaScript. / Brick Badaboum needs JavaScript.</noscript>
 </main>
 <script type="module" src="js/main.js"></script>

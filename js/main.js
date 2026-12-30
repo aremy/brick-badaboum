@@ -3,7 +3,8 @@ import { Bot } from './bot.js'
 import { View } from './render.js'
 import { BRICKS, CAPS } from './catalog.js'
 import { COUNT, PAR, WORLDS, worldOf } from './levels.js'
-import { brick, capsule, PADDLES, BALLS } from './draw.js'
+import { brick, capsule, gloss, PADDLES, BALLS } from './draw.js'
+import { paintFrame, SIDE, TOP_BAR, FOOT } from './frame.js'
 import { S } from './strings.js'
 import { save, keep, erase } from './store.js'
 import { count, total, owned, wardrobe } from './progress.js'
@@ -12,7 +13,7 @@ import { play, wake, sound } from './sound.js'
 const $ = (s) => document.querySelector(s)
 const app = $('#app'), field = $('#field'), panel = $('#panel'), bar = $('#bar')
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
-const view = new View($('canvas'))
+const view = new View($('#field canvas'))
 
 // ---- Langue
 let L = 0
@@ -29,9 +30,12 @@ function h(tag, props = {}, ...kids) {
   e.append(...kids.flat(9).filter((x) => x !== null && x !== undefined && x !== false)); return e
 }
 const button = (label, onclick, cls = '', props = {}) => h('button', { type: 'button', class: cls, onclick: (e) => { wake(); play('tap'); onclick(e) }, ...props }, label)
+/** Une ligne de menu : du texte, une bille devant quand elle est choisie */
+const item = (label, act, cls = '', props = {}) => button(label, act, `item ${cls}`, props)
+let unit = 1 // taille d'une unité de jeu en pixels ; 1rem en vaut dix
 /** Un dessin du jeu dans l'interface, net sur tous les écrans */
 function picture(w, hh, paint, zoom = 1) {
-  const r = Math.min(3, devicePixelRatio || 1) * zoom, e = h('canvas', { width: w * r, height: hh * r, style: `width:${w * zoom}px;height:${hh * zoom}px`, 'aria-hidden': 'true' }), c = e.getContext('2d')
+  const r = Math.min(3, devicePixelRatio || 1) * zoom * unit, e = h('canvas', { width: w * r, height: hh * r, style: `width:${w * zoom / 10}rem;height:${hh * zoom / 10}rem`, 'aria-hidden': 'true' }), c = e.getContext('2d')
   c.scale(r, r); paint(c); return e
 }
 const brickPic = (type, ink = world().inks[0], zoom = 1.5) => picture(52, 33, (c) => { c.translate(6, 6); const def = BRICKS[type]; brick(c, { type, hp: def.hp, max: def.hp, w: 40, h: 21 }, ink) }, zoom)
@@ -47,7 +51,7 @@ const playing = () => screen === 'game'
 function paint(level) {
   look = level; const w = world(); view.theme(w)
   for (const [k, v] of Object.entries({ bg: w.bg, tone: w.tone, shade: w.shade, accent: w.inks[0], second: w.inks[1] })) document.documentElement.style.setProperty(`--${k}`, v)
-  $('meta[name=theme-color]').content = w.shade
+  $('meta[name=theme-color]').content = w.shade; furnish()
 }
 function dressUp() { view.paddle = PADDLES.find((p) => p.id === save.paddle) || PADDLES[0]; view.ball = BALLS.find((b) => b.id === save.ball) || BALLS[0] }
 
@@ -55,7 +59,7 @@ function dressUp() { view.paddle = PADDLES.find((p) => p.id === save.paddle) || 
 const ruler = document.createElement('canvas').getContext('2d')
 /** Pose un mot sur toute la largeur `width`, haut à `y`. Rend une brique par lettre et le bas du mot. */
 function wall(word, y, width, gap, inks) {
-  const measure = (px) => { ruler.font = `800 ${px}px "Funnel Display", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
+  const measure = (px) => { ruler.font = `${px}px "Russo One", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
   const wide = (list) => list.reduce((n, m) => n + m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 0)
   const px = 100 * (width - gap * (word.length - 1)) / wide(measure(100)), sizes = measure(px), hh = Math.max(...sizes.map((m) => m.actualBoundingBoxAscent + m.actualBoundingBoxDescent))
   let x = (W - width) / 2
@@ -65,7 +69,7 @@ function wall(word, y, width, gap, inks) {
   })
 }
 function demo() {
-  const [a, b] = world().inks, top = wall('BRICK', 40, 384, 9, ['#f1f4f7']), low = wall('BADABOUM', 40 + top[0].h + 14, 384, 6, [a, a, b, b])
+  const [a, b] = world().inks, top = wall('BRICK', 34, 392, 8, ['#d8e0ea']), low = wall('BADABOUM', 34 + top[0].h + 14, 392, 5, [a, a, b, b])
   view.clear()
   game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
   game.bricks.forEach((k, i) => { k.hp = k.max = 3; k.col = i * 2 })
@@ -82,7 +86,7 @@ function start(level, { kit = freshKit(), lives = 3, help = false } = {}) {
   const types = [...new Set(levelBricks(level).map((b) => b.type))].filter((x) => x !== '1' && (BRICKS[x].from === level || !save.seen.includes(x)))
     .sort((a, b) => BRICKS[b].from - BRICKS[a].from).slice(0, 2)
   if (types.length) {
-    open('intro', [h('h2', {}, t(types.length > 1 ? 'newBricks' : 'newBrick')), h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 1.6), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), button(t('start'), close, 'main')])
+    open('intro', [h('h2', {}, t(types.length > 1 ? 'newBricks' : 'newBrick')), h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 1.9), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), item(t('start'), close, 'main')])
     save.seen.push(...types.filter((x) => !save.seen.includes(x))); keep()
   }
 }
@@ -92,13 +96,13 @@ function firstTime(kind) {
   if (save.seen.includes(kind)) return
   save.seen.push(kind); keep()
   const c = CAPS[kind]
-  open('intro', [h('h2', {}, t(c.good ? 'firstGood' : 'firstBad')), h('ul', { class: 'news' }, h('li', {}, capPic(kind, 1.6), h('div', {}, h('h3', {}, tr(c.name)), h('p', {}, tr(c.text)), effectNote(kind)))), button(t('goOn'), close, 'main')])
+  open('intro', [h('h2', {}, t(c.good ? 'firstGood' : 'firstBad')), h('ul', { class: 'news' }, h('li', {}, capPic(kind, 1.9), h('div', {}, h('h3', {}, tr(c.name)), h('p', {}, tr(c.text)), effectNote(kind)))), item(t('goOn'), close, 'main')])
 }
 
 const soundLabel = () => `${t('sound')}${L ? '' : ' '}: ${t(save.sound ? 'on' : 'off')}`
 function pause() {
   if (!playing() || card || game.state !== 'play') return
-  open('pause', [h('h2', {}, t('pause')), !matchMedia('(pointer: coarse)').matches && h('p', { class: 'note' }, t('keys')), button(t('goOn'), close, 'main'), button(t('restart'), () => { close(); start(game.level, { kit: kitAtStart }) }), button(soundLabel(), (e) => { toggle('sound'); e.target.textContent = soundLabel() }), button(t('quit'), home)])
+  open('pause', [h('h2', {}, t('pause')), !matchMedia('(pointer: coarse)').matches && h('p', { class: 'note' }, t('keys')), item(t('goOn'), close, 'main'), item(t('restart'), () => { close(); start(game.level, { kit: kitAtStart }) }), item(soundLabel(), (e) => { toggle('sound'); e.target.textContent = soundLabel() }), item(t('quit'), home)])
 }
 
 function win() {
@@ -119,8 +123,8 @@ function win() {
       h('ul', { class: 'goals' }, goals.map(([k, b]) => h('li', { class: bits & b ? 'got' : '' }, starPic(bits & b), t(k, { t: clock(PAR[level - 1]) }), k === 'starTime' && h('span', { class: 'mine' }, clock(game.time))))),
       h('p', { class: 'note' }, `${t('score', { n: game.score })}, ${t('best', { n: record }).toLowerCase()}`),
       fresh.map(({ k, item }) => h('div', { class: 'gift' }, stylePic(k, item), h('p', {}, t('gained', { n: tr(item.name) })))),
-      level < COUNT ? button(t('next'), () => { close(); start(level + 1, { kit, lives }) }, 'main') : button(t('levels'), () => go('levels'), 'main'),
-      button(t('restart'), () => { close(); start(level, { kit: kitAtStart }) }), fresh.length > 0 && button(t('styles'), () => go('styles')),
+      level < COUNT ? item(t('next'), () => { close(); start(level + 1, { kit, lives }) }, 'main') : item(t('levels'), () => go('levels'), 'main'),
+      item(t('restart'), () => { close(); start(level, { kit: kitAtStart }) }), fresh.length > 0 && item(t('styles'), () => go('styles')),
     ])
   }, 480)
 }
@@ -133,7 +137,7 @@ function lose() {
     if (!playing() || game.state !== 'over') return
     const again = (help) => () => { close(); start(level, { help }) }
     open('over', [h('h2', {}, t('over')), h('p', {}, left === 1 ? t('overOne') : t('overText', { n: left })), n >= 3 && h('p', { class: 'note' }, t('helpText')),
-      n >= 3 && button(t('help'), again(true), 'main'), button(t('retry'), again(false), n >= 3 ? '' : 'main'), n >= 6 && level < COUNT && button(t('skip'), () => { close(); start(level + 1) }), button(t('quit'), home)])
+      n >= 3 && item(t('help'), again(true), 'main'), item(t('retry'), again(false), n >= 3 ? '' : 'main'), n >= 6 && level < COUNT && item(t('skip'), () => { close(); start(level + 1) }), item(t('quit'), home)])
   }, calm.matches ? 500 : 1100) // le temps que le mur s'écroule
 }
 
@@ -141,67 +145,111 @@ function lose() {
 function open(kind, kids) {
   card = kind; keys.clear(); field.querySelector('.card')?.remove()
   const e = h('div', { class: `card ${kind}`, role: 'dialog', 'aria-modal': 'true' }, kids); e.setAttribute('aria-label', e.querySelector('h2').textContent)
-  field.append(e); app.classList.add('carded'); e.querySelector('button.main')?.focus({ preventScroll: true })
+  field.append(e); app.classList.add('carded'); e.querySelector('button')?.focus({ preventScroll: true })
 }
 function close() { card = null; field.querySelector('.card')?.remove(); app.classList.remove('carded'); tempo = 0.5; document.activeElement?.blur?.() } // reprise en douceur
 /** Où reprendre : le dernier niveau ouvert, avec l'équipement gardé */
 const resumeAt = () => (save.run?.level === save.open ? save.run : { level: save.open })
 function home() { close(); paint(save.open); demo(); go('home') }
-function go(name) { if (card) close(); if (playing() && name !== 'game') { paint(look); demo() } screen = name; show() }
+function go(name) {
+  if (card) close()
+  if (playing()) { paint(look); demo() }
+  if (name === 'levels') at.world = Math.floor((look - 1) / 10)
+  at.page = 0; screen = name; show()
+}
 
-const heading = (key) => h('header', {}, button(t('back'), home, 'back'), h('h1', {}, t(key)))
-const starSum = () => h('p', { class: 'sum' }, starPic(true), t('stars', { n: total(save), m: COUNT * 3 }))
+// ---- Écrans de menu : des pages qu'on tourne, jamais de défilement
+const at = { world: 0, tab: 'bricks', shelf: 'paddle', page: 0 }
+const backItem = () => item(t('back'), home, 'back')
+/** Titre entre deux flèches */
+const pager = (label, turn) => h('div', { class: 'pager' }, button(h('i'), () => { turn(-1); show('.prev') }, 'prev', { 'aria-label': t('prev') }), h('h2', {}, label), button(h('i'), () => { turn(1); show('.next') }, 'next', { 'aria-label': t('after') }))
+const tabs = (names, now, pick) => h('div', { class: 'tabs', role: 'tablist' }, names.map(([k, label]) => button(label, () => { pick(k); at.page = 0; show('[aria-selected=true]') }, 'tab', { role: 'tab', 'aria-selected': String(k === now) })))
+const paged = (list, size) => { const n = Math.ceil(list.length / size); at.page = (at.page + n) % n; return [list.slice(at.page * size, (at.page + 1) * size), n > 1 && pager(`${at.page + 1} / ${n}`, (d) => { at.page += d })] }
+
+/** Aperçu d'un niveau : son mur, son record */
+function glimpse(n) {
+  const wall = levelBricks(n), inks = worldOf(n).inks, low = Math.max(...wall.map((b) => b.y + b.h))
+  return [picture(W, low + 6, (c) => { for (const b of wall) { c.save(); c.translate(b.x, b.y); brick(c, { type: b.type, hp: BRICKS[b.type].hp, max: BRICKS[b.type].hp, w: b.w, h: b.h }, inks[b.row % inks.length]); c.restore() } }, Math.min(0.62, 195 / low)),
+    h('p', { class: 'facts' }, [starPic(save.stars[n] & 4), t('starTime', { t: clock(PAR[n - 1]) }), save.best[n] ? h('span', {}, t('best', { n: save.best[n] })) : ''])]
+}
 
 const SCREENS = {
   home: () => {
     const { level, kit, lives } = resumeAt(), fresh = level === 1 && !save.stars[1]
-    return [h('h1', { class: 'hidden' }, 'Brick Badaboum'), h('nav', {}, button(fresh ? t('play') : t('resume', { n: level }), () => start(level, { kit: { ...freshKit(), ...kit }, lives }), 'main'),
-      h('div', { class: 'pair' }, button(t('levels'), () => go('levels')), button(t('styles'), () => go('styles')), button(t('book'), () => go('book')), button(t('settings'), () => go('settings'))), !fresh && starSum())]
+    return [h('h1', { class: 'hidden' }, 'Brick Badaboum'), h('nav', {}, item(fresh ? t('play') : t('resume', { n: level }), () => start(level, { kit: { ...freshKit(), ...kit }, lives }), 'main'),
+      ['levels', 'styles', 'book', 'settings'].map((k) => item(t(k), () => go(k))))]
   },
-  levels: () => [heading('levels'), starSum(), WORLDS.map((w, i) => h('section', { class: 'world', style: `--bg:${w.bg};--shade:${w.shade};--tone:${w.tone};--accent:${w.inks[0]}` }, h('h2', {}, tr(w.name)), h('ol', {}, [...Array(10)].map((_, j) => {
-    const n = i * 10 + j + 1, off = n > save.open, s = count(save.stars[n])
-    return h('li', {}, button([h('b', {}, n), h('span', { class: 'stars' }, [0, 1, 2].map((q) => starPic(q < s)))], () => start(n), s ? 'done' : '', { disabled: off, 'aria-label': `${t('level', { n })}, ${t('needStars', { n: s })}` }))
-  }))))],
+  levels: () => {
+    const w = WORLDS[at.world], first = at.world * 10 + 1, view = h('div', { class: 'glimpse' })
+    const look = (n) => { if (view.dataset.n !== String(n)) { view.dataset.n = n; view.replaceChildren(...glimpse(n)) } }
+    look(Math.max(first, Math.min(save.open, first + 9)))
+    return [pager(tr(w.name), (d) => { at.world = (at.world + d + 10) % 10; paint(at.world * 10 + 1) }), h('ol', { class: 'wall', onfocusin: (e) => { const b = e.target.closest('button'); if (b) look(+b.dataset.n) } }, [...Array(10)].map((_, j) => {
+      const n = first + j, off = n > save.open, s = count(save.stars[n])
+      return h('li', {}, button([picture(76, 40, (c) => brick(c, { type: '1', w: 76, h: 40 }, off ? '#3b4350' : w.inks[j % 5])), h('b', {}, n), h('span', { class: 'stars' }, [0, 1, 2].map((q) => starPic(q < s)))], () => start(n), n === Math.min(save.open, first + 9) ? 'here' : '', { disabled: off, 'data-n': n, 'aria-label': `${t('level', { n })}, ${t('needStars', { n: s })}` }))
+    })), view, backItem()]
+  },
   book: () => {
-    const tabs = { bricks: ['bricks', 'brickText'], good: ['good', 'goodText'], bad: ['bad', 'badText'] }, list = h('div', { role: 'tabpanel' }), row = h('div', { class: 'tabs', role: 'tablist' })
-    const pick = (k) => {
-      for (const b of row.children) b.setAttribute('aria-selected', b.dataset.k === k)
-      const all = k === 'bricks' ? Object.entries(BRICKS).sort((a, b) => a[1].from - b[1].from).map(([x, d]) => [brickPic(x, undefined, 1.4), d]) : Object.entries(CAPS).filter(([, c]) => c.good === (k === 'good')).sort((a, b) => a[1].from - b[1].from).map(([x, d]) => [capPic(x, 1.4), d])
-      list.replaceChildren(h('p', { class: 'lead' }, t(tabs[k][1])), h('ul', { class: 'book' }, all.map(([pic, d]) => h('li', {}, pic, h('div', {}, h('h2', {}, tr(d.name)), h('p', {}, tr(d.text)), h('p', { class: 'note' }, t('from', { n: d.from })))))))
-    }
-    row.append(...Object.keys(tabs).map((k) => button(t(tabs[k][0]), () => pick(k), '', { role: 'tab', 'data-k': k }))); pick('bricks')
-    return [heading('book'), row, list]
+    const all = at.tab === 'bricks' ? Object.entries(BRICKS).map(([x, d]) => [() => brickPic(x, undefined, 1.7), d]) : Object.entries(CAPS).filter(([, c]) => c.good === (at.tab === 'good')).map(([x, d]) => [() => capPic(x, 1.7), d])
+    const [list, turn] = paged(all.sort((a, b) => a[1].from - b[1].from), 4)
+    return [tabs(['bricks', 'good', 'bad'].map((k) => [k, t(k)]), at.tab, (k) => { at.tab = k }), h('p', { class: 'lead' }, t({ bricks: 'brickText', good: 'goodText', bad: 'badText' }[at.tab])),
+      h('ul', { class: 'book' }, list.map(([pic, d]) => h('li', {}, pic(), h('div', {}, h('h3', {}, tr(d.name)), h('p', {}, tr(d.text)), h('p', { class: 'note' }, t('from', { n: d.from })))))), turn, backItem()]
   },
-  styles: () => [heading('styles'), starSum(), h('p', { class: 'lead' }, t('stylesText')), [['paddle', PADDLES, 'paddles'], ['ball', BALLS, 'balls']].map(([k, items, title]) => h('section', {}, h('h2', {}, t(title)), h('ul', { class: `styles ${k}` }, items.map((i) => {
-    const has = owned(i, save), on = save[k] === i.id
-    return h('li', {}, button([stylePic(k, i), h('b', {}, tr(i.name)), h('span', { class: 'note' }, has ? (on ? t('worn') : '') : typeof i.need === 'number' ? t('needStars', { n: i.need }) : t(i.need))], () => { save[k] = i.id; keep(); dressUp(); const y = panel.scrollTop; show(); panel.scrollTop = y }, '', { disabled: !has, 'aria-pressed': on }))
-  }))))],
+  styles: () => {
+    const k = at.shelf, [list, turn] = paged(k === 'paddle' ? PADDLES : BALLS, 6)
+    return [tabs([['paddle', t('paddles')], ['ball', t('balls')]], k, (x) => { at.shelf = x }), h('p', { class: 'lead' }, t('stylesText')), h('ul', { class: `shelf ${k}` }, list.map((i) => {
+      const has = owned(i, save), on = save[k] === i.id
+      return h('li', {}, button([stylePic(k, i), h('b', {}, tr(i.name)), h('span', { class: 'note' }, has ? (on ? t('worn') : '') : typeof i.need === 'number' ? t('needStars', { n: i.need }) : t(i.need))], () => { save[k] = i.id; keep(); dressUp(); show('[aria-pressed=true]') }, 'slot', { disabled: !has, 'aria-pressed': String(on) }))
+    })), turn, backItem()]
+  },
   settings: () => {
-    const row = (label, value, act) => h('li', {}, button([label, h('b', {}, value)], act))
-    const flip = (k) => row(t(k), t(save[k] ? 'on' : 'off'), () => { toggle(k); show() })
+    const row = (id, label, value, act) => item([h('span', {}, label), h('b', {}, value)], () => { act(); show(`.${id}`) }, `row ${id}`)
+    const flip = (k) => row(k, t(k), t(save[k] ? 'on' : 'off'), () => toggle(k))
     let sure = false
-    return [heading('settings'), h('ul', { class: 'settings' }, flip('sound'), flip('shake'), 'vibrate' in navigator && flip('buzz'), row(t('language'), L ? 'English' : 'Français', () => { setLang(L ? 'fr' : 'en'); keep(); show() })), h('p', { class: 'lead' }, t('keys')), h('p', { class: 'lead' }, t('privacy')),
-      button(t('reset'), (e) => { if (!sure) { sure = true; e.target.textContent = t('resetSure') } else { erase(); dressUp(); paint(1); demo(); e.target.textContent = t('resetDone'); e.target.disabled = true } }, 'danger')]
+    return [h('nav', {}, flip('sound'), flip('shake'), 'vibrate' in navigator && flip('buzz'), document.fullscreenEnabled && row('full', t('full'), t(document.fullscreenElement ? 'on' : 'off'), fullscreen), row('lang', t('language'), L ? 'English' : 'Français', () => { setLang(L ? 'fr' : 'en'); keep() }),
+      item(t('reset'), (e) => { if (!sure) { sure = true; e.currentTarget.textContent = t('resetSure') } else { erase(); dressUp(); paint(1); demo(); view.plain(); e.currentTarget.textContent = t('resetDone'); e.currentTarget.disabled = true } }, 'danger')),
+      h('p', { class: 'lead' }, t('keys')), h('p', { class: 'lead' }, t('privacy')), backItem()]
   },
 }
-const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c) }, 1.7))
+const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }, 1.5) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c); gloss(c) }, 1.9))
+function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }
+document.addEventListener('fullscreenchange', () => { if (screen === 'settings') show('.full') })
 function toggle(k) { save[k] = !save[k]; sound.on = save.sound; view.shaking = save.shake; keep(); if (save.sound) wake() }
 
 let dials = {}
-function show() {
+/** Affiche l'écran courant ; `mark` désigne la ligne à garder choisie */
+function show(mark) {
+  const moved = app.dataset.screen !== screen
   app.dataset.screen = screen
-  panel.replaceChildren(...(playing() ? [] : SCREENS[screen]().flat(9).filter(Boolean))); panel.scrollTop = 0
+  panel.replaceChildren(...(playing() ? [] : SCREENS[screen]().flat(9).filter(Boolean)))
   if (playing()) {
-    dials = { score: h('span', { class: 'score' }), time: h('span', { class: 'time' }), lives: h('span', { class: 'lives', role: 'img' }) }
-    bar.replaceChildren(h('b', {}, t('level', { n: game.level })), dials.lives, dials.time, dials.score, button(h('i'), pause, 'pause', { 'aria-label': t('pause') }))
-  } else bar.replaceChildren()
+    dials = { score: h('span', { class: 'lcd score' }), time: h('span', { class: 'lcd time' }), lives: h('span', { class: 'lives', role: 'img' }) }
+    bar.replaceChildren(h('b', { class: 'lcd' }, t('level', { n: game.level })), dials.lives, dials.time, dials.score, button(h('i'), pause, 'pause', { 'aria-label': t('pause') }))
+  } else {
+    bar.replaceChildren(screen === 'home' ? h('span') : h('h1', {}, t(screen)), h('span', { class: 'lcd sum' }, starPic(true), h('span', { 'aria-label': t('stars', { n: total(save), m: COUNT * 3 }) }, `${total(save)} / ${COUNT * 3}`)))
+    if (screen !== 'home') view.plain()
+    ;(panel.querySelector(mark || '.main, .here, [aria-selected=true]') || panel.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true })
+  }
+  if (moved && !calm.matches) app.append(Object.assign(h('div', { class: 'shutter', 'aria-hidden': 'true' }), { onanimationend() { this.remove() } }))
 }
+function digits(e, v) { if (e.dataset.v !== v) { e.dataset.v = v; e.replaceChildren(...[...v].map((x) => h('i', { class: /\d/.test(x) ? 'd' : '' }, x))) } }
 function dial() {
-  const set = (e, v) => { if (e.textContent !== v) e.textContent = v }
-  set(dials.score, String(game.score)); const par = PAR[game.level - 1]
-  set(dials.time, `${clock(game.time)} / ${clock(par)}`); dials.time.classList.toggle('late', game.time > par)
-  if (dials.had !== game.lives) { const gone = dials.had > game.lives; dials.had = game.lives; dials.lives.replaceChildren(...[...Array(Math.max(0, game.lives))].map(() => h('i')), ...(gone ? [h('i', { class: 'gone' })] : [])); dials.lives.setAttribute('aria-label', t('reserve', { n: game.lives })) }
+  digits(dials.score, String(game.score).padStart(6, '0')); const par = PAR[game.level - 1]
+  digits(dials.time, clock(Math.max(0, Math.ceil(par - game.time)))); dials.time.classList.toggle('late', game.time > par)
+  if (dials.had !== game.lives) { const gone = dials.had > game.lives; dials.had = game.lives; dials.lives.replaceChildren(...(game.lives > 3 ? [h('i'), h('b', {}, `×${game.lives}`)] : [...Array(Math.max(0, game.lives))].map(() => h('i'))), ...(gone ? [h('i', { class: 'gone' })] : [])); dials.lives.setAttribute('aria-label', t('reserve', { n: game.lives })) }
 }
+
+// ---- Navigation dans les menus : flèches, Entrée, et la souris choisit en survolant
+function choose(b) { if (!b || b === document.activeElement) return; b.focus({ preventScroll: true }); play('move') }
+function steerMenu(dx, dy) {
+  const all = [...(card ? field.querySelectorAll('.card button') : panel.querySelectorAll('button'))].filter((b) => !b.disabled), from = document.activeElement
+  if (!all.includes(from)) return choose(all[0])
+  const mid = (b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, [x, y] = mid(from)
+  let best = null, score = Infinity
+  for (const b of all) { if (b === from) continue; const [bx, by] = mid(b), ahead = (bx - x) * dx + (by - y) * dy, side = Math.abs((bx - x) * dy) + Math.abs((by - y) * dx); if (ahead > 4 && ahead + side * (dy ? 0.6 : 3) < score) { score = ahead + side * (dy ? 0.6 : 3); best = b } }
+  if (best) choose(best); else if (dy) choose(dy > 0 ? all[0] : all.at(-1))
+}
+addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse' && !live()) choose(e.target.closest?.('#panel button:not(:disabled), .card button:not(:disabled)')) })
+addEventListener('contextmenu', (e) => e.preventDefault())
 
 // ---- Commandes : souris directe, doigt relatif (il ne cache pas la raquette), clavier
 const isUI = (e) => e.target.closest?.('button, a, .card, #panel')
@@ -219,7 +267,10 @@ addEventListener('pointerdown', (e) => {
 addEventListener('pointerup', (e) => { if (touch?.id !== e.pointerId) return; const tap = touch.moved < 12; touch = null; if (tap && live()) game.launch() })
 addEventListener('pointercancel', () => { touch = null })
 addEventListener('keydown', (e) => {
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && document.fullscreenEnabled) return fullscreen()
   if (e.key === 'Escape' && !playing() && screen !== 'home') return home()
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+  if (way && !live()) { e.preventDefault(); return steerMenu(...way) }
   if (!playing()) return
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (card === 'pause') close(); else pause(); return }
   if (card) return
@@ -267,16 +318,20 @@ function frame(now) {
   if (playing()) dial()
 }
 
+/** Tout l'écran est une seule image qu'on agrandit d'un bloc : terrain, cadre et textes gardent leurs proportions */
+function furnish() {
+  const f = field.getBoundingClientRect(); if (f.width) paintFrame($('#frame'), world(), { u: unit, x: f.left, y: f.top, w: W, h: H })
+}
 function resize() {
-  const top = 52, w = innerWidth, hh = innerHeight
-  const u = Math.min(w / W, (hh - top) / H)
-  app.style.setProperty('--u', `${u}px`); view.resize(u)
+  unit = Math.min(innerWidth / (W + 2 * SIDE), innerHeight / (H + TOP_BAR + FOOT))
+  document.documentElement.style.fontSize = `${unit * 10}px`; view.resize(unit); furnish()
+  if (!playing()) show()
 }
 addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
-dressUp(); paint(save.open); resize(); demo(); show()
+look = save.open; dressUp(); paint(save.open); demo(); resize()
 // Les lettres du titre se mesurent une fois la police arrivée
-document.fonts.load('800 20px "Funnel Display"').finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
+Promise.all(['20px "Russo One"', '600 20px "Saira Semi Condensed"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
 
 // Pour les essais dans un navigateur : ?essai ouvre l'accès à la partie en cours
 if (new URLSearchParams(location.search).has('essai')) window.essai = { get game() { return game }, start(...a) { dressUp(); start(...a) }, go, home, save, auto() { bot = new Bot(game, { error: 0.4 }) } }
