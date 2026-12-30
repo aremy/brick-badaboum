@@ -30,7 +30,7 @@ export const CAPS = {
   slow: { good: true, from: 2, weight: 7, ball: true, name: ['Balle lente', 'Slow ball'], text: ['La balle ralentit : le temps de viser.', 'The ball slows down: time to aim.'], opp: 'quick' },
   gun: { good: true, from: 3, weight: 6, name: ['Tir simple', 'Single shot'], text: ['La raquette tire toute seule, droit devant. Elle peut dépasser du bord pour viser les coins.', 'The paddle fires by itself, straight ahead. It can slide past the edge to reach the corners.'], opp: 'disarm' },
   big: { good: true, from: 5, weight: 7, ball: true, name: ['Grosse balle', 'Big ball'], text: ['Plus grosse, plus facile à rattraper, et chaque coup compte double.', 'Bigger, easier to catch, and every hit counts twice.'], opp: 'small' },
-  swift: { good: true, from: 6, weight: 5, name: ['Raquette vive', 'Fast paddle'], text: ['La raquette se déplace plus vite.', 'The paddle moves faster.'], opp: 'heavy' },
+  swift: { good: true, from: 6, weight: 5, name: ['Raquette vive', 'Fast paddle'], text: ['Plus rapide au clavier, et annule la prochaine raquette lourde.', 'Faster on the keyboard, and cancels the next heavy paddle.'], opp: 'heavy' },
   fire: { good: true, from: 9, weight: 5, ball: true, name: ['Balle de feu', 'Fireball'], text: ['Traverse les briques sans rebondir. Seul l’acier l’arrête.', 'Burns through bricks without bouncing. Only steel stops it.'], opp: 'foam' },
   net: { good: true, from: 10, weight: 5, name: ['Filet', 'Net'], text: ['Rattrape une balle perdue, une seule fois.', 'Saves one lost ball, once.'] },
   zap: { good: true, from: 13, weight: 5, ball: true, name: ['Balle de foudre', 'Lightning ball'], text: ['Chaque coup saute aussi sur trois briques proches.', 'Every hit also jumps to three nearby bricks.'], opp: 'foam' },

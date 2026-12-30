@@ -115,18 +115,18 @@ NrBrN? 55l.x5xg5?5 5x5.5N5.5r5 55l.555.555 5x5.5l5.5x5 55l.5x5.5g5 ...... hhh.hh
 export const LEVELS = RAW.trim().split(/\n+/).map((l) => l.split(' ').map((r) => (r.length === 6 ? r + [...r.slice(0, 5)].reverse().join('') : r)))
 export const COUNT = LEVELS.length
 
-/** Dix mondes de dix niveaux : fond, lignes du décor, bandeau, encres des briques (par ligne, comme les gels colorés des bornes). */
+/** Dix mondes de dix niveaux : fond, ton des ombres, contour, encres des briques (par ligne), volume du décor. */
 export const WORLDS = [
-  { name: ['L’horizon', 'The horizon'], bg: '#04202c', tone: '#0d5a6e', shade: '#02141d', inks: ['#6fe9ff', '#ff5fa8', '#ffd75a', '#5dffb0', '#c79bff'], art: 'grid' },
-  { name: ['Ça chauffe', 'Getting warm'], bg: '#2b0714', tone: '#7a1c34', shade: '#1a030b', inks: ['#ffb52e', '#ff6b4a', '#ffe9c9', '#ff5fc4', '#6fe9ff'], art: 'rays' },
-  { name: ['Quincaillerie', 'Hardware'], bg: '#0a1650', tone: '#27419c', shade: '#060d33', inks: ['#7db4ff', '#ffe27a', '#ff7a6b', '#eef8ff', '#5dffd6'], art: 'circuit' },
-  { name: ['Le nid', 'The nest'], bg: '#06291c', tone: '#14593c', shade: '#031a11', inks: ['#5dffb0', '#ffe27a', '#ff7ab8', '#8fe3ff', '#ffa45c'], art: 'crew' },
-  { name: ['Le grand huit', 'The big dipper'], bg: '#3a1204', tone: '#8a3a12', shade: '#240a01', inks: ['#ffd75a', '#6fe9ff', '#ff8a5c', '#fff0dc', '#ff5fa8'], art: 'scope' },
-  { name: ['La nuit', 'Night time'], bg: '#12103f', tone: '#3a3591', shade: '#0a0829', inks: ['#c7c2ff', '#ff8fb4', '#7dffd9', '#ffe27a', '#7db4ff'], art: 'moon' },
-  { name: ['Démolition', 'Demolition'], bg: '#3a0632', tone: '#821a70', shade: '#24031f', inks: ['#ff7ad9', '#ffe27a', '#7de9ff', '#ffffff', '#ff9a5c'], art: 'city' },
-  { name: ['Le blindage', 'Armour'], bg: '#17212b', tone: '#3b5366', shade: '#0d141b', inks: ['#ffb52e', '#a8d8ff', '#ff6b5c', '#e9f3dc', '#6fe3b5'], art: 'hex' },
-  { name: ['La serrurerie', 'The locksmith'], bg: '#022e30', tone: '#0f6f6c', shade: '#011d1f', inks: ['#5dffd6', '#ff6f91', '#fff2c4', '#ffb35c', '#8fc4ff'], art: 'discs' },
-  { name: ['Badaboum', 'Badaboum'], bg: '#240842', tone: '#6a259c', shade: '#16042b', inks: ['#ff5fc4', '#ffd75a', '#6fe9ff', '#ff7a4a', '#d6b3ff'], art: 'tunnel' },
+  { name: ['L’horizon', 'The horizon'], bg: '#e7eef4', tone: '#bfd0de', shade: '#dbe5ed', inks: ['#1550f0', '#ff5a26', '#10306e', '#74aaf5', '#ffb71b'], art: 'terrace' },
+  { name: ['Ça chauffe', 'Getting warm'], bg: '#f8e8e1', tone: '#e7bba9', shade: '#f3dad0', inks: ['#d42a1b', '#ff8f45', '#641326', '#ffbb55', '#b8245f'], art: 'shafts' },
+  { name: ['Quincaillerie', 'Hardware'], bg: '#e5e9f7', tone: '#b9c4e6', shade: '#d8def2', inks: ['#2b3fd0', '#f3b61a', '#171f58', '#8d9ff5', '#ee5340'], art: 'fins' },
+  { name: ['Le nid', 'The nest'], bg: '#e3f0e6', tone: '#b3d3bd', shade: '#d5e7da', inks: ['#0b7d49', '#f2607e', '#0d3d2b', '#86c86f', '#f2b632'], art: 'shells' },
+  { name: ['Le grand huit', 'The big dipper'], bg: '#f9efd9', tone: '#e6cd97', shade: '#f3e5c5', inks: ['#c23b1c', '#f39a12', '#1f4470', '#ffc845', '#2b9fae'], art: 'waves' },
+  { name: ['La nuit', 'Night time'], bg: '#e4e2f5', tone: '#b7b1e2', shade: '#d6d3ef', inks: ['#4334c0', '#f18db0', '#1e1a58', '#9b90f0', '#f6bd45'], art: 'moon' },
+  { name: ['Démolition', 'Demolition'], bg: '#f7e5ee', tone: '#e2b2cb', shade: '#f1d6e4', inks: ['#c9166f', '#ff7f4d', '#531040', '#f492c2', '#3d6fe0'], art: 'towers' },
+  { name: ['Le blindage', 'Armour'], bg: '#e9ebec', tone: '#bcc3c8', shade: '#dcdfe1', inks: ['#2d3843', '#f07d0a', '#71818f', '#c93522', '#3f938c'], art: 'hex' },
+  { name: ['La serrurerie', 'The locksmith'], bg: '#def0ef', tone: '#a5d1ce', shade: '#cde7e5', inks: ['#007a77', '#f2536d', '#0b3c45', '#57bfb5', '#f3ac14'], art: 'rings' },
+  { name: ['Badaboum', 'Badaboum'], bg: '#eee3f8', tone: '#c8aae8', shade: '#e3d2f3', inks: ['#7620c8', '#f73c54', '#2e0e5b', '#ffa038', '#b683f2'], art: 'portal' },
 ]
 export const worldOf = (level) => WORLDS[Math.floor((level - 1) / 10) % WORLDS.length]
 

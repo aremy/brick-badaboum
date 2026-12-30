@@ -45,26 +45,30 @@ const world = () => worldOf(look)
 const playing = () => screen === 'game'
 
 function paint(level) {
-  look = level; const w = world(); view.theme(w); document.documentElement.style.setProperty('--glow', w.inks[0] + '55')
+  look = level; const w = world(); view.theme(w)
   for (const [k, v] of Object.entries({ bg: w.bg, tone: w.tone, shade: w.shade, accent: w.inks[0], second: w.inks[1] })) document.documentElement.style.setProperty(`--${k}`, v)
   $('meta[name=theme-color]').content = w.shade
 }
 function dressUp() { view.paddle = PADDLES.find((p) => p.id === save.paddle) || PADDLES[0]; view.ball = BALLS.find((b) => b.id === save.ball) || BALLS[0] }
 
-// ---- Accueil : le titre est un mur, et une partie automatique le démolit
-const GLYPHS = { B: '110101110101110', R: '110101110101101', I: '111010010010111', C: '111100100100111', K: '101101110101101', A: '010101111101101', D: '110101101101110', O: '111101101101111', U: '101101101101111', M: '1000111011101011000110001' }
-function wall(word, y, w, hh, inks) {
-  const size = (g) => (GLYPHS[g].length === 25 ? 5 : 3)
-  let x = (W - ([...word].reduce((n, g) => n + size(g) + 1, -1)) * w) / 2
-  return [...word].flatMap((g, i) => {
-    const n = size(g), at = x; x += (n + 1) * w
-    return [...GLYPHS[g]].flatMap((v, j) => (v === '1' ? [{ type: '1', x: at + (j % n) * w, y: y + Math.floor(j / n) * hh, w, h: hh, row: 0, col: 0, ink: inks[i % inks.length] }] : []))
+// ---- Accueil : le titre est fait de lettres à casser, et une partie automatique s'en charge
+const ruler = document.createElement('canvas').getContext('2d')
+/** Pose un mot sur toute la largeur `width`, haut à `y`. Rend une brique par lettre et le bas du mot. */
+function wall(word, y, width, gap, inks) {
+  const measure = (px) => { ruler.font = `800 ${px}px "Funnel Display", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
+  const wide = (list) => list.reduce((n, m) => n + m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 0)
+  const px = 100 * (width - gap * (word.length - 1)) / wide(measure(100)), sizes = measure(px), hh = Math.max(...sizes.map((m) => m.actualBoundingBoxAscent + m.actualBoundingBoxDescent))
+  let x = (W - width) / 2
+  return [...word].map((text, i) => {
+    const m = sizes[i], w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, k = { type: '1', x, y, w, h: hh, row: 0, col: 0, ink: inks[i % inks.length], glyph: { text, font: ruler.font, dx: m.actualBoundingBoxLeft, dy: -m.actualBoundingBoxDescent } }
+    x += w + gap; return k
   })
 }
 function demo() {
-  const k = world().inks
+  const [a, b, d] = world().inks, top = wall('BRICK', 40, 384, 9, [a]), low = wall('BADABOUM', 40 + top[0].h + 14, 384, 6, [b, b, d, d])
   view.clear()
-  game = new Game({ level: 1, bricks: [...wall('BRICK', 34, 20, 17, [k[1], k[0], k[2], k[3], k[4]]), ...wall('BADABOUM', 134, 12.2, 15, [k[0], k[1], k[2], k[3], k[4]])], lives: 99 })
+  game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
+  for (const k of game.bricks) k.hp = k.max = 3
   bot = new Bot(game, { error: 0.45 })
 }
 
@@ -253,7 +257,7 @@ function frame(now) {
   const still = !playing() && (calm.matches || screen !== 'home')
   tempo = Math.min(1, tempo + dt * 1.1)
   if (!card && !still) {
-    if (bot) { bot.play(dt); if (!playing() && (game.left < 26 || game.state !== 'play')) demo() } else { steer.f = dt * 60; steer() }
+    if (bot) { bot.play(dt); if (!playing() && (game.left < 5 || game.state !== 'play')) demo() } else { steer.f = dt * 60; steer() }
     game.step(dt * tempo)
     for (const e of game.events.splice(0)) react(e)
   }
@@ -271,7 +275,8 @@ function resize() {
 addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
 dressUp(); paint(save.open); resize(); demo(); show()
-Promise.all([document.fonts.load('700 20px Saira'), document.fonts.load('500 15px Saira')]).finally(() => { view.sprites.clear(); requestAnimationFrame(frame) })
+// Les lettres du titre se mesurent une fois la police arrivée
+document.fonts.load('800 20px "Funnel Display"').finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
 
 // Pour les essais dans un navigateur : ?essai ouvre l'accès à la partie en cours
 if (new URLSearchParams(location.search).has('essai')) window.essai = { get game() { return game }, start(...a) { dressUp(); start(...a) }, go, home, save, auto() { bot = new Bot(game, { error: 0.4 }) } }

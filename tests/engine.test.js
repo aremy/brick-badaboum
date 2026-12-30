@@ -49,6 +49,14 @@ test('bombes et intrus : un choc rétrécit, un tir n’arrête que les non blin
   for (const type of 'nN') { const n = make([[type, 5, 0], ['1', 0, 0]]); n.damage(n.bricks[0], 1); run(n, 6); assert.equal(n.foes.length, 0, 'il finit par sortir ou toucher') }
 })
 
+test('la raquette suit un geste vif sans traîner, sauf quand elle est lourde', () => {
+  for (const speed of [-1, 0, 1]) {
+    const g = make([['1', 0, 0]]); g.kit.speed = speed; let late = 0
+    for (let i = 0; i <= 8; i++) { g.paddle.target = 60 + i * 40; g.step(1 / 60); if (i > 2) late = Math.max(late, Math.abs(g.paddle.target - g.paddle.x)) }
+    assert.ok(speed < 0 ? late > 100 : late < 1, `${speed} ${late}`)
+  }
+})
+
 test('en mode tir, toutes les colonnes sont à portée, bords compris', () => {
   for (const gun of [1, 2]) for (const width of [-2, 0, 2]) for (const side of [0, W]) {
     const g = make([['1', 0, 0], ['1', 10, 0], ['1', 5, 0]]); g.kit = { width, speed: 0, gun }; g.balls[0].stuck = true

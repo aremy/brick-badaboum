@@ -77,7 +77,8 @@ export class Game {
     p.w += (WIDTHS[this.kit.width + 2] - p.w) * Math.min(1, dt * 14)
     if (p.stun > 0) p.stun -= dt
     else {
-      const max = [520, 1100, 2200][this.kit.speed + 1] * dt
+      // À la souris et au doigt, la raquette colle au geste ; seule la raquette lourde traîne. Le clavier a ses vitesses dans main.js.
+      const max = (this.kit.speed < 0 ? 520 : 9000) * dt
       p.x += clamp(p.target - p.x, -max, max)
     }
     // Avec un seul canon, au centre, la raquette dépasse du terrain pour viser les briques du bord.

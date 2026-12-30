@@ -36,4 +36,4 @@ Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, ch
 
 ## Police
 
-[Saira](https://fonts.google.com/specimen/Saira), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
+[Funnel Display](https://fonts.google.com/specimen/Funnel+Display), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
