@@ -104,7 +104,7 @@ button.pause:focus-visible i, button.pause:hover i { border-color: #fff; filter:
 #app[data-screen=settings] nav { margin-bottom: 2.4rem; }
 .row { width: 40rem; display: flex; justify-content: space-between; font-size: 2.3rem; padding-right: 1rem; }
 .row b { font-weight: 400; color: var(--accent); }
-#app[data-screen=settings] .danger { font-size: 2.3rem; }
+#app[data-screen=settings] :is(.danger, .install) { font-size: 2.3rem; }
 
 /* Plaque posée sur le terrain */
 .card { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40rem; padding: 2.2rem 2rem 1.6rem; text-align: center; background: linear-gradient(#0b1017, #05080c); border: .7rem solid; border-color: color-mix(in srgb, var(--tone), #c9d3df 62%) color-mix(in srgb, var(--tone), #20262f 45%) color-mix(in srgb, var(--tone), #10141a 62%) color-mix(in srgb, var(--tone), #8f9bab 50%); box-shadow: 0 0 0 .15rem #000, 1rem 1.2rem 0 #0009, inset .2rem .2rem .3rem #000; }

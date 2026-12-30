@@ -21,6 +21,8 @@ Un casse-brique de 100 niveaux, sur téléphone et ordinateur, en français et e
 
 La progression reste dans le navigateur (`localStorage`, clé `brick-badaboum`). Le jeu n'appelle aucun service extérieur.
 
+**Installer le jeu** : Réglages → Installer le jeu, ou sur iPhone Partager → Sur l'écran d'accueil. Il marche ensuite sans connexion et se met à jour tout seul.
+
 ## Lancer chez soi
 
 Rien à installer :

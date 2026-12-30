@@ -1,6 +1,7 @@
 // Textes de l'interface, en [français, anglais]. Ceux des briques et des bonus sont dans catalog.js.
 export const S = {
   play: ['Jouer', 'Play'], resume: ['Jouer le niveau {n}', 'Play level {n}'], levels: ['Niveaux', 'Levels'], book: ['Encyclopédie', 'Encyclopedia'], styles: ['Vestiaire', 'Wardrobe'], settings: ['Réglages', 'Settings'],
+  install: ['Installer le jeu', 'Install the game'], installIos: ['Pour installer le jeu : Partager, puis « Sur l’écran d’accueil ».', 'To install the game: Share, then “Add to Home Screen”.'],
   back: ['Retour', 'Back'], prev: ['Page précédente', 'Previous page'], after: ['Page suivante', 'Next page'], full: ['Plein écran', 'Full screen'], level: ['Niveau {n}', 'Level {n}'], reserve: ['Balles en réserve : {n}', 'Balls in reserve: {n}'], pause: ['Pause', 'Pause'],
   serveTouch: ['Glissez pour viser, touchez pour lancer', 'Drag to aim, tap to launch'], serveMouse: ['Cliquez ou appuyez sur Espace pour lancer', 'Click or press Space to launch'],
   streak: ['d’affilée !', 'in a row!'], newBrick: ['Nouvelle brique', 'New brick'], newBricks: ['Nouvelles briques', 'New bricks'], firstGood: ['Nouveau bonus', 'New bonus'], firstBad: ['Aïe, un malus', 'Ouch, a penalty'],

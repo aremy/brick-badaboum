@@ -44,6 +44,7 @@ const starPic = (on) => { const e = h('span', { class: on ? 'star on' : 'star', 
 
 // ---- État
 let game = null, bot = null, screen = 'home', card = null, tempo = 1, keys = new Set(), touch = null, kitAtStart = null
+let offer = null, stale = false // proposition d'installation du navigateur ; nouvelle version prête
 let look = 1 // niveau dont on montre les couleurs
 const world = () => worldOf(look)
 const playing = () => screen === 'game'
@@ -150,7 +151,7 @@ function open(kind, kids) {
 function close() { card = null; field.querySelector('.card')?.remove(); app.classList.remove('carded'); tempo = 0.5; document.activeElement?.blur?.() } // reprise en douceur
 /** Où reprendre : le dernier niveau ouvert, avec l'équipement gardé */
 const resumeAt = () => (save.run?.level === save.open ? save.run : { level: save.open })
-function home() { close(); paint(save.open); demo(); go('home') }
+function home() { if (stale) return location.reload(); close(); paint(save.open); demo(); go('home') }
 function go(name) {
   if (card) close()
   if (playing()) { paint(look); demo() }
@@ -206,8 +207,9 @@ const SCREENS = {
     const flip = (k) => row(k, t(k), t(save[k] ? 'on' : 'off'), () => toggle(k))
     let sure = false
     return [h('nav', {}, flip('sound'), flip('shake'), 'vibrate' in navigator && flip('buzz'), document.fullscreenEnabled && row('full', t('full'), t(document.fullscreenElement ? 'on' : 'off'), fullscreen), row('lang', t('language'), L ? 'English' : 'Français', () => { setLang(L ? 'fr' : 'en'); keep() }),
+      offer && item(t('install'), async () => { const o = offer; offer = null; await o.prompt(); show() }, 'install'),
       item(t('reset'), (e) => { if (!sure) { sure = true; e.currentTarget.textContent = t('resetSure') } else { erase(); dressUp(); paint(1); demo(); view.plain(); e.currentTarget.textContent = t('resetDone'); e.currentTarget.disabled = true } }, 'danger')),
-      h('p', { class: 'lead' }, t('keys')), h('p', { class: 'lead' }, t('privacy')), backItem()]
+      h('p', { class: 'lead' }, t(navigator.standalone === false && navigator.maxTouchPoints > 1 ? 'installIos' : 'keys')), h('p', { class: 'lead' }, t('privacy')), backItem()]
   },
 }
 const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }, 1.5) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c); gloss(c) }, 1.9))
@@ -332,6 +334,18 @@ sound.on = save.sound; view.shaking = save.shake
 look = save.open; dressUp(); paint(save.open); demo(); resize()
 // Les lettres du titre se mesurent une fois la police arrivée
 Promise.all(['20px "Russo One"', '600 20px "Saira Semi Condensed"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
+
+// ---- Application : installation, jeu hors connexion, mises à jour
+async function setUpApp() {
+  const worker = navigator.serviceWorker, updating = !!worker.controller
+  worker.addEventListener('controllerchange', () => { if (!updating) return; stale = true; if (screen === 'home') location.reload() }) // jamais au milieu d'une partie
+  const site = await worker.register('sw.js')
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) site.update().catch(() => {}) }) // une application reste ouverte des jours
+  if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.()
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; if (screen === 'settings') show() })
+addEventListener('appinstalled', () => { offer = null; if (screen === 'settings') show() })
+setUpApp().catch(() => {}) // navigateur sans service worker : le jeu marche quand même, en ligne
 
 // Pour les essais dans un navigateur : ?essai ouvre l'accès à la partie en cours
 if (new URLSearchParams(location.search).has('essai')) window.essai = { get game() { return game }, start(...a) { dressUp(); start(...a) }, go, home, save, auto() { bot = new Bot(game, { error: 0.4 }) } }

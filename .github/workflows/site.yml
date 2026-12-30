@@ -31,7 +31,9 @@ jobs:
       - uses: actions/checkout@v7
       - run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest css js assets _site/
+          cp -r index.html manifest.webmanifest sw.js css js assets _site/
+          sed -i "s/^const VERSION = 'dev'$/const VERSION = '$GITHUB_SHA'/" _site/sw.js
+          grep -q "$GITHUB_SHA" _site/sw.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

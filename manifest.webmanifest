@@ -1,2 +1,11 @@
-{ "name": "Brick Badaboum", "short_name": "Badaboum", "start_url": "./", "display": "standalone", "orientation": "portrait", "background_color": "#09131a", "theme_color": "#09131a",
-  "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml", "sizes": "any" }, { "src": "assets/icon-512.png", "type": "image/png", "sizes": "512x512" }] }
+{
+  "id": "/brick-badaboum/", "name": "Brick Badaboum", "short_name": "Badaboum", "lang": "fr",
+  "description": "Un casse-brique de 100 niveaux : bonus, bombes, intrus et briques à surprises.",
+  "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "categories": ["games"],
+  "background_color": "#09131a", "theme_color": "#09131a",
+  "icons": [
+    { "src": "assets/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "assets/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "assets/icon-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

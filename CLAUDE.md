@@ -26,16 +26,18 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 - **Équité** : rien à acheter. Un ennemi ne coûte jamais une balle. Aide gratuite après 3 échecs, passage possible après 6. Quand il reste peu de briques et que rien ne casse, un bonus utile tombe.
 - **Décoratif seulement** : aucune raquette ni balle gagnée ne change les règles.
 - **Marques** : ne pas reprendre les noms, dessins ou sons de Breakout (Atari) ou d'Arkanoid (Taito).
+- **Application** : installable et jouable hors connexion (`sw.js`, `manifest.webmanifest`). La publication remplace `VERSION` par le numéro du commit, ce qui déclenche la mise à jour ; elle ne recharge la page que sur l'accueil.
 
 ## Règles
 
 - Tout texte existe en français et en anglais (`[fr, en]`).
 - Lancer `npm test` après toute modification : il vérifie les niveaux (forme, ordre d'arrivée des briques, rien d'inaccessible), et un joueur maladroit doit tous les finir.
 - Garder compatibles les sauvegardes existantes : ne pas renommer les clés de `store.js`, ni les `id` des raquettes et des balles.
+- Tout nouveau fichier chargé par le jeu s'ajoute à `FILES` dans `sw.js` (un test le vérifie).
 - Essai dans un navigateur : ouvrir `/?essai`, puis `essai.start(42)`, `essai.auto()`, `essai.game.take('fire')`.
 
 ## À décider plus tard
 
 - [ ] Difficulté : à ajuster après de vraies parties. Leviers : `ballSpeed`, la part des malus dans `pick`, `PAR`.
-- [ ] Musique ? Mesure d'audience, comme les autres sites ? Éditeur de niveaux ? Jeu hors connexion ?
+- [ ] Musique ? Mesure d'audience, comme les autres sites ? Éditeur de niveaux ?
 - [ ] Articles en anglais et en français dans `aremy/aremy.github.io`, pour l'ajouter au menu Toys.
