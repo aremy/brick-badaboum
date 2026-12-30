@@ -4,8 +4,8 @@
 export const BRICKS = {
   1: { hp: 1, from: 1, name: ['Simple', 'Plain'], text: ['Un coup suffit.', 'One hit is enough.'] },
   g: { hp: 1, from: 2, name: ['Cadeau', 'Gift'], text: ['Lâche toujours un bonus, jamais un malus.', 'Always drops a bonus, never a penalty.'] },
-  2: { hp: 2, from: 4, name: ['Double', 'Double'], text: ['Deux coups. Les rivets indiquent combien il en reste.', 'Two hits. The rivets show how many are left.'] },
-  3: { hp: 3, from: 8, name: ['Triple', 'Triple'], text: ['Trois coups, trois rivets.', 'Three hits, three rivets.'] },
+  2: { hp: 2, from: 4, name: ['Double', 'Double'], text: ['Deux coups. Les voyants indiquent combien il en reste.', 'Two hits. The lights show how many are left.'] },
+  3: { hp: 3, from: 8, name: ['Triple', 'Triple'], text: ['Trois coups, trois voyants.', 'Three hits, three lights.'] },
   x: { hp: 1, from: 11, name: ['Pétard', 'Firecracker'], text: ['Explose et abîme toutes ses voisines.', 'Blows up and damages every neighbour.'] },
   b: { hp: 1, from: 15, name: ['Bombe', 'Bomb'], text: ['Lâche une bombe qui tombe tout droit. Évitez-la, ou tirez dessus.', 'Drops a bomb that falls straight down. Dodge it, or shoot it.'] },
   '#': { hp: Infinity, from: 21, name: ['Acier', 'Steel'], text: ['Incassable. Inutile de la détruire pour finir le niveau.', 'Unbreakable. You can finish the level without it.'] },

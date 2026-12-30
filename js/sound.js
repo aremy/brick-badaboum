@@ -25,10 +25,10 @@ const note = (n) => 262 * 2 ** ((SCALE[n % 5] + 12 * Math.floor(n / 5)) / 12)
 const arp = (l, gap, o) => l.forEach((n, i) => tone(note(n), 0.18, { ...o, at: i * gap }))
 const SOUNDS = {
   move: () => tone(520, 0.04, { type: 'square', v: 0.05, to: 700 }),
-  break: (e) => { tone(note(Math.min(14, e.combo)), 0.16, { v: 0.4 }); noise(0.06, 2400, 0.16) }, // la gamme monte avec la série
-  hit: () => tone(200, 0.08, { type: 'square', v: 0.12, to: 150 }), clank: () => { tone(1250, 0.07, { type: 'square', v: 0.07 }); tone(1870, 0.09, { v: 0.12 }) },
+  break: (e) => { tone(note(Math.min(14, e.combo)), 0.14, { v: 0.32 }); tone(190, 0.09, { type: 'sine', v: 0.6, to: 55 }); noise(0.07, 7000, 0.26) }, // la gamme monte avec la série
+  hit: () => { tone(240, 0.06, { type: 'square', v: 0.12, to: 120 }); noise(0.04, 5000, 0.16) }, clank: () => { tone(1250, 0.07, { type: 'square', v: 0.07 }); tone(1870, 0.09, { v: 0.12 }) },
   wall: () => tone(170, 0.05, { v: 0.16 }), paddle: () => tone(150, 0.1, { v: 0.5, to: 95 }), stick: () => tone(120, 0.12, { v: 0.4, to: 240 }), launch: () => tone(180, 0.14, { v: 0.35, to: 520 }),
-  boom: () => { noise(0.45, 1500, 0.9); tone(110, 0.35, { v: 0.6, to: 35 }) }, zap: () => tone(1700, 0.12, { type: 'sawtooth', v: 0.1, to: 240 }), shoot: () => tone(900, 0.07, { type: 'square', v: 0.05, to: 300 }),
+  boom: () => { noise(0.05, 9000, 0.7); noise(0.55, 1800, 0.9); tone(130, 0.5, { type: 'sine', v: 1, to: 28 }) }, zap: () => tone(1700, 0.12, { type: 'sawtooth', v: 0.1, to: 240 }), shoot: () => tone(900, 0.07, { type: 'square', v: 0.05, to: 300 }),
   good: () => arp([5, 7, 9], 0.06, { v: 0.3 }), bad: () => { tone(230, 0.16, { type: 'sawtooth', v: 0.14 }); tone(160, 0.26, { type: 'sawtooth', v: 0.14, at: 0.12 }) },
   hurt: () => { noise(0.3, 900, 0.8); tone(90, 0.3, { type: 'square', v: 0.25, to: 40 }) }, down: () => { noise(0.18, 3000, 0.4); tone(620, 0.2, { v: 0.3, to: 180 }) }, dive: () => tone(420, 0.35, { type: 'sawtooth', v: 0.06, to: 700 }),
   reveal: () => arp([3, 6], 0.05, { v: 0.25 }), unlock: () => arp([4, 6, 8, 10], 0.07, { v: 0.3 }), net: () => tone(300, 0.2, { v: 0.4, to: 600 }), heal: () => tone(note(6), 0.2, { v: 0.12 }), foam: () => tone(110, 0.08, { v: 0.3 }),

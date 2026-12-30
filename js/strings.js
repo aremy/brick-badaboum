@@ -15,7 +15,7 @@ export const S = {
   stars: ['{n} étoiles sur {m}', '{n} of {m} stars'], bricks: ['Briques', 'Bricks'], good: ['Bonus', 'Bonuses'], bad: ['Malus', 'Penalties'], from: ['Dès le niveau {n}', 'From level {n}'],
   goodText: ['Sur la raquette, un effet dure jusqu’à son contraire. Sur la balle, 14 secondes.', 'On the paddle, an effect lasts until its opposite. On the ball, 14 seconds.'],
   badText: ['On les reconnaît à leur forme pointue et rouge. Rien n’oblige à les attraper : laissez-les tomber.', 'You can tell them by their pointed red shape. You don’t have to catch them: let them fall.'],
-  brickText: ['Plus elle a de rivets, plus elle est solide.', 'The more rivets, the tougher it is.'],
+  brickText: ['Plus elle a de voyants, plus elle est solide.', 'The more lights, the tougher it is.'],
   paddles: ['Raquettes', 'Paddles'], balls: ['Balles', 'Balls'], stylesText: ['Purement décoratif : aucun style ne rend le jeu plus facile.', 'Just for show: no style makes the game easier.'], needStars: ['{n} étoiles', '{n} stars'], worn: ['Choisie', 'In use'],
   sound: ['Sons', 'Sound'], shake: ['Secousses de l’écran', 'Screen shake'], buzz: ['Vibrations', 'Vibration'], on: ['Oui', 'On'], off: ['Non', 'Off'], language: ['Langue', 'Language'],
   reset: ['Effacer ma progression', 'Erase my progress'], resetSure: ['Appuyez encore pour tout effacer', 'Press again to erase everything'], resetDone: ['Progression effacée', 'Progress erased'],

@@ -38,4 +38,4 @@ Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, ch
 
 ## Police
 
-[Russo One](https://fonts.google.com/specimen/Russo+One) et [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
+[Saira](https://fonts.google.com/specimen/Saira), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.

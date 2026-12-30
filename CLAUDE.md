@@ -12,12 +12,14 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 | `js/bot.js` | Joueur automatique : anime l'accueil, vérifie les niveaux dans les tests |
 | `js/draw.js` | Dessin des briques, gélules, ennemis, raquettes et balles à gagner |
 | `js/render.js` | Une image de jeu : décor, ombres, effets |
+| `js/terrain.js`, `frame.js` | Le sol en cubes ; ce qui entoure le terrain |
 | `js/main.js` | Écrans, commandes, boucle |
 | `js/strings.js`, `store.js`, `progress.js`, `sound.js` | Textes, sauvegarde, étoiles et récompenses, sons |
 
 ## Décisions
 
-- **Style** : un jeu PC des années 90 (DX-Ball, Arkanoid), pas une page web. Un seul écran agrandi d'un bloc (1rem = 10 unités de jeu), cadre de métal et compteurs encastrés (`frame.js`), briques biseautées, billes brillantes, carrelage en relief par monde, ombres nettes décalées. Menus en lignes de texte (`item`), choisis aux flèches, à la souris ou au doigt ; des pages qu'on tourne, aucun défilement, aucun bouton arrondi ni carte. Palette sombre gardée. Essayés et écartés : jouet des années 70, pixels, néon, version claire, sombre épuré (trop « application web »).
+- **Style** : arcade nerveuse et nette, référence donnée par l'auteur : Nex Machina (ne rien en copier : ni noms, ni dessins, ni sons). Sol sombre en cubes (`terrain.js`) qui se soulève au passage des ondes ; briques en blocs francs qui éclatent en leurs propres cubes ; lumière additive réservée à la balle et aux impacts (ni contour lumineux partout, ni halo sur les menus). Les éclats rétrécissent au lieu de fondre. Un seul écran agrandi d'un bloc (1rem = 10 unités de jeu), menus en lignes de texte choisis aux flèches, à la souris ou au doigt ; des pages qu'on tourne, aucun défilement. Essayés et écartés : jouet des années 70, pixels, néon, version claire, sombre épuré (trop « application web »), métal riveté et biseaux (trop « début des années 90 »).
+- **Impacts** : arrêt de deux images sur une explosion (`view.stop`), ralenti sur la dernière brique, secousse courte. Rien de tout cela avec `prefers-reduced-motion`.
 - **Rythme** : l'auteur veut que ça avance. Balle de 400 à 520 px/s au départ, jusqu'à +28 % en cours d'échange, chutes rapides, coup de pouce dès 4 s sans brique cassée quand il en reste 8 ou moins, léger guidage pour les 4 dernières. Après tout changement de vitesse, recalculer `PAR`.
 - **Mouvement** : entrée des briques en vague, voisines écartées par les chocs, raquette qui penche, balle étirée, décor qui glisse. Tout s'efface avec `prefers-reduced-motion`.
 - **Ombres** : le flou (`shadowBlur`) seulement dans les dessins gardés en mémoire (`stamp`), jamais à chaque image.

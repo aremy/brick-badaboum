@@ -60,7 +60,7 @@ function dressUp() { view.paddle = PADDLES.find((p) => p.id === save.paddle) || 
 const ruler = document.createElement('canvas').getContext('2d')
 /** Pose un mot sur toute la largeur `width`, haut à `y`. Rend une brique par lettre et le bas du mot. */
 function wall(word, y, width, gap, inks) {
-  const measure = (px) => { ruler.font = `${px}px "Russo One", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
+  const measure = (px) => { ruler.font = `800 ${px}px "Saira", sans-serif`; return [...word].map((g) => ruler.measureText(g)) }
   const wide = (list) => list.reduce((n, m) => n + m.actualBoundingBoxLeft + m.actualBoundingBoxRight, 0)
   const px = 100 * (width - gap * (word.length - 1)) / wide(measure(100)), sizes = measure(px), hh = Math.max(...sizes.map((m) => m.actualBoundingBoxAscent + m.actualBoundingBoxDescent))
   let x = (W - width) / 2
@@ -70,7 +70,7 @@ function wall(word, y, width, gap, inks) {
   })
 }
 function demo() {
-  const [a, b] = world().inks, top = wall('BRICK', 34, 392, 8, ['#d8e0ea']), low = wall('BADABOUM', 34 + top[0].h + 14, 392, 5, [a, a, b, b])
+  const top = wall('BRICK', 34, 392, 8, ['#eef4fb']), low = wall('BADABOUM', 34 + top[0].h + 14, 392, 5, ['#ff7a1f'])
   view.clear()
   game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
   game.bricks.forEach((k, i) => { k.hp = k.max = 3; k.col = i * 2 })
@@ -212,7 +212,7 @@ const SCREENS = {
       h('p', { class: 'lead' }, t(navigator.standalone === false && navigator.maxTouchPoints > 1 ? 'installIos' : 'keys')), h('p', { class: 'lead' }, t('privacy')), backItem()]
   },
 }
-const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }, 1.5) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c); gloss(c) }, 1.9))
+const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }, 1.5) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c); if (!i.raw) gloss(c) }, 1.9))
 function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }
 document.addEventListener('fullscreenchange', () => { if (screen === 'settings') show('.full') })
 function toggle(k) { save[k] = !save[k]; sound.on = save.sound; view.shaking = save.shake; keep(); if (save.sound) wake() }
@@ -231,7 +231,7 @@ function show(mark) {
     if (screen !== 'home') view.plain()
     ;(panel.querySelector(mark || '.main, .here, [aria-selected=true]') || panel.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true })
   }
-  if (moved && !calm.matches) app.append(Object.assign(h('div', { class: 'shutter', 'aria-hidden': 'true' }), { onanimationend() { this.remove() } }))
+  panel.classList.toggle('enter', moved)
 }
 function digits(e, v) { if (e.dataset.v !== v) { e.dataset.v = v; e.replaceChildren(...[...v].map((x) => h('i', { class: /\d/.test(x) ? 'd' : '' }, x))) } }
 function dial() {
@@ -303,20 +303,25 @@ function react(e) {
   if (e.type === 'won') win()
   if (e.type === 'over') lose()
 }
-let then = 0
+let then = 0, pace = 1 / 60
 function frame(now) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.05, (now - then) / 1000 || 0); then = now
+  // Appareil lent : on garde la cadence et on se passe des lumières
+  if (live() && dt < 0.05) { pace += (dt - pace) * 0.012; if (pace > 0.024) view.thrift = true }
   const still = !playing() && (calm.matches || screen !== 'home')
   tempo = Math.min(1, tempo + dt * 1.8)
-  if (!card && !still) {
+  // Un choc fort arrête l'image un instant ; la dernière brique la ralentit
+  const held = view.hold > 0; view.hold = Math.max(0, view.hold - dt)
+  let vdt = held ? 0 : dt; if (view.slow > 0 && !card) { view.slow -= dt; vdt *= 0.3 }
+  if (!card && !still && !held) {
     if (bot) { bot.play(dt); if (!playing() && (game.left < 5 || game.state !== 'play')) demo() } else { steer.f = dt * 60; steer() }
     game.step(dt * tempo)
     for (const e of game.events.splice(0)) react(e)
   }
   if (screen !== 'home' && !playing()) return // un écran plein recouvre le terrain
   const ready = playing() && !card && game.state === 'play' && game.time === 0 && game.balls[0]?.stuck
-  view.draw(game, card ? 0 : dt, { hud: playing(), banner: ready ? { title: t('level', { n: game.level }), line: t(matchMedia('(pointer: coarse)').matches ? 'serveTouch' : 'serveMouse') } : null })
+  view.draw(game, card ? 0 : vdt, { hud: playing(), banner: ready ? { title: t('level', { n: game.level }), line: t(matchMedia('(pointer: coarse)').matches ? 'serveTouch' : 'serveMouse') } : null })
   if (playing()) dial()
 }
 
@@ -333,7 +338,7 @@ addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
 look = save.open; dressUp(); paint(save.open); demo(); resize()
 // Les lettres du titre se mesurent une fois la police arrivée
-Promise.all(['20px "Russo One"', '600 20px "Saira Semi Condensed"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
+Promise.all(['800 20px "Saira"', '800 condensed 20px "Saira"', '600 semi-condensed 20px "Saira"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
 
 // ---- Application : installation, jeu hors connexion, mises à jour
 async function setUpApp() {
