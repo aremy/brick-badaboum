@@ -3,7 +3,7 @@
 const VERSION = 'dev'
 const PREFIX = 'badaboum-', NAME = PREFIX + VERSION // aremy.github.io est partagé avec d'autres sites : ne toucher qu'à nos caches
 const FILES = ['./', 'manifest.webmanifest', 'css/style.css', 'assets/saira.woff2', 'assets/icon.svg', 'assets/icon-180.png', 'assets/icon-512.png', 'assets/icon-maskable.png',
-  ...['bot', 'catalog', 'draw', 'engine', 'frame', 'levels', 'main', 'progress', 'render', 'sound', 'store', 'strings'].map((f) => `js/${f}.js`)]
+  ...['bot', 'catalog', 'draw', 'engine', 'guards', 'frame', 'levels', 'main', 'progress', 'render', 'sound', 'store', 'strings'].map((f) => `js/${f}.js`)]
 
 addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())))
 addEventListener('activate', (e) => e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k.startsWith(PREFIX) && k !== NAME).map((k) => caches.delete(k)))).then(() => clients.claim())))

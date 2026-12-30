@@ -146,9 +146,11 @@ S....S 111111 .x..x. 111111
 const SPECIAL = '12bn?mfhN5'
 const wide = (r) => (r.length === 6 ? r + [...r.slice(0, 5)].reverse().join('') : r.slice(0, COLS))
 const FLOORS = MOTIFS.trim().split('\n').map((l) => l.split(' ').map(wide))
-export const floorCount = (level) => (level <= 10 ? 1 : 2 + Math.floor((level - 11) / 30))
+/** Les niveaux 10, 20… finissent par un gardien, qui prend la place du dernier étage */
+export const guarded = (level) => level % 10 === 0
+export const floorCount = (level) => (level < 10 ? 1 : level === 10 ? 2 : 2 + Math.floor((level - 11) / 30))
 /** Les étages d'un niveau, du bas vers le haut : son dessin, puis les motifs. */
-export const floorsOf = (level) => [LEVELS[level - 1], ...[...Array(floorCount(level) - 1)].map((_, i) => FLOORS[(level * 7 + i * 11) % FLOORS.length].map((r) => r.replaceAll('S', SPECIAL[Math.floor((level - 1) / 10)])))]
+export const floorsOf = (level) => [LEVELS[level - 1], ...[...Array(floorCount(level) - 1 - guarded(level))].map((_, i) => FLOORS[(level * 7 + i * 11) % FLOORS.length].map((r) => r.replaceAll('S', SPECIAL[Math.floor((level - 1) / 10)])))]
 
 /** Dix mondes de dix niveaux : fond, lignes du décor, bandeau, encres des briques (par ligne, comme les gels colorés des bornes). */
 export const WORLDS = [ // une couleur dominante et ses nuances, une seule qui contraste
@@ -167,14 +169,14 @@ export const worldOf = (level) => WORLDS[Math.floor((level - 1) / 10) % WORLDS.l
 
 /** Temps à battre pour l'étoile du chrono, en secondes : un peu moins que le temps médian du joueur automatique. */
 export const PAR = [
-  45, 50, 30, 45, 40, 35, 35, 70, 40, 45,
+  45, 50, 30, 45, 40, 35, 35, 70, 40, 50,
   35, 35, 35, 25, 45, 30, 35, 40, 30, 30,
-  50, 45, 50, 35, 55, 40, 50, 35, 130, 40,
-  30, 60, 45, 30, 50, 40, 30, 90, 60, 85,
-  35, 35, 50, 60, 55, 50, 25, 50, 45, 85,
-  40, 45, 50, 40, 30, 45, 50, 50, 90, 100,
-  50, 40, 45, 105, 50, 110, 55, 195, 135, 60,
-  65, 105, 100, 140, 110, 100, 60, 80, 105, 130,
-  100, 95, 145, 115, 155, 145, 110, 115, 85, 50,
-  80, 90, 40, 110, 135, 55, 185, 140, 120, 95,
+  50, 45, 50, 35, 55, 40, 50, 35, 130, 55,
+  30, 60, 45, 30, 50, 40, 30, 90, 60, 80,
+  35, 35, 50, 60, 55, 50, 25, 50, 45, 70,
+  40, 45, 50, 40, 30, 45, 50, 50, 90, 110,
+  50, 40, 45, 105, 50, 110, 55, 195, 135, 80,
+  65, 105, 100, 140, 110, 100, 60, 80, 105, 110,
+  100, 95, 145, 115, 155, 145, 110, 115, 85, 95,
+  80, 90, 40, 110, 135, 55, 185, 140, 120, 105,
 ]

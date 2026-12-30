@@ -45,3 +45,17 @@ export const CAPS = {
   solo: { good: false, from: 22, weight: 5, name: ['Balle seule', 'Lone ball'], text: ['Toutes les balles disparaissent, sauf une.', 'Every ball vanishes but one.'], opp: 'multi' },
   foam: { good: false, from: 25, weight: 5, ball: true, name: ['Balle en mousse', 'Foam ball'], text: ['Un coup sur deux ne compte pas.', 'Every other hit does nothing.'], opp: 'fire' },
 }
+
+// Un gardien par monde. every : secondes entre deux attaques ; lays : briques qu'il pose.
+export const GUARDS = [
+  { every: 5, lays: '1', name: ['Le Veilleur', 'The Watcher'], text: ['Il pose des briques pour se protéger.', 'It lays bricks to protect itself.'] },
+  { every: 2.8, lays: '', name: ['La Forge', 'The Forge'], text: ['Elle lâche des bombes. Évitez-les, ou tirez dessus.', 'It drops bombs. Dodge them, or shoot them.'] },
+  { every: 7, lays: '#', name: ['Le Rempart', 'The Rampart'], text: ['Il dresse un mur d’acier, qui s’effrite au bout de cinq secondes.', 'It raises a steel wall that crumbles after five seconds.'] },
+  { every: 3.6, lays: '', name: ['La Reine', 'The Queen'], text: ['Elle envoie ses intrus, un par un.', 'It sends its intruders, one by one.'] },
+  { every: 4.5, lays: 'm', name: ['Le Forain', 'The Showman'], text: ['Il file en huit et lance des navettes.', 'It loops in a figure of eight and launches shuttles.'] },
+  { every: 5, lays: 'f', name: ['L’Éclipse', 'The Eclipse'], text: ['Elle s’efface par moments : la balle passe alors au travers.', 'It fades in and out: while faded, the ball goes through.'] },
+  { every: 4.2, lays: '', name: ['Le Bombardier', 'The Bomber'], text: ['Trois bombes à la fois. Celle du milieu est blindée.', 'Three bombs at once. The middle one is armoured.'] },
+  { every: 7, lays: 'h', name: ['Le Bouclier', 'The Shield'], text: ['Il se ferme par en dessous, puis se rouvre. Attendez, ou passez par-dessus.', 'It closes from below, then opens again. Wait, or go over the top.'] },
+  { every: 4, lays: 'k', name: ['Le Coffre-fort', 'The Vault'], text: ['Verrouillé tant qu’il reste une clé. Il se referme deux fois.', 'Locked while a key remains. It locks itself again twice.'] },
+  { every: 3.4, lays: '#m', name: ['Le Grand Badaboum', 'The Big Badaboum'], text: ['Il a appris de tous les autres.', 'It has learned from all the others.'] },
+]

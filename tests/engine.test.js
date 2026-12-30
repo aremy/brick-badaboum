@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game, WIDTHS, W, BW, BH, TOP, PADDLE_Y, freshKit, levelBricks } from '../js/engine.js'
-import { CAPS, BRICKS, BALL_TIME } from '../js/catalog.js'
+import { harm } from '../js/guards.js'
+import { CAPS, BRICKS, GUARDS, BALL_TIME } from '../js/catalog.js'
 import { S } from '../js/strings.js'
 import { PADDLES, BALLS, hasSign } from '../js/draw.js'
 import { FEATS, count, owned } from '../js/progress.js'
@@ -92,15 +93,29 @@ test('rien ne tombe d’une brique incassable', () => {
 test('chaque niveau repart à neuf', () => { const g = new Game({ level: 40 }); assert.deepEqual(g.kit, freshKit()); assert.equal(g.lives, 3) })
 
 test('le mur descend étage par étage, l’acier s’effrite en bas', () => {
-  const g = new Game({ level: 80 }); assert.equal(g.drops.length, 4); assert.ok(Math.min(...g.bricks.map((b) => b.y)) < 0)
+  const g = new Game({ level: 79 }); assert.equal(g.drops.length, 4); assert.ok(Math.min(...g.bricks.map((b) => b.y)) < 0)
   assert.ok(levelBricks(5).every((b) => b.y >= TOP), 'les dix premiers niveaux tiennent à l’écran')
   for (let i = 0; i < 4000 && g.left; i++) { g.balls = [{ x: 220, y: 500, vx: 0, vy: 0.01, hits: 0, bored: 0 }]; const k = g.bricks.find((b) => b.type !== '#' && !g.isHard(b) && b.y > 0); if (k && i % 5 === 0) g.damage(k, 9, 'ball'); g.foes = []; g.caps = []; g.step(1 / 60); assert.ok(g.bricks.every((b) => b.y + b.h <= 401)) }
   assert.equal(g.floor, 4); assert.equal(g.state, 'won')
 })
 
+test('un gardien attend au bout de chaque monde', () => {
+  assert.equal(GUARDS.length, 10)
+  for (let w = 0; w < 10; w++) {
+    const g = new Game({ level: w * 10 + 10 }), keep = () => { g.caps = []; g.balls = [{ x: 20, y: 500, vx: 0, vy: 0.01, hits: 0, bored: 0 }] } // sans capsule : un canon l'abattrait trop tôt
+    g.bricks = []; keep(); g.step(1 / 60); assert.ok(g.boss && g.state === 'play', 'le mur vidé, il arrive')
+    let acts = 0; for (let i = 0; i < 60 * 25; i++) { keep(); g.step(1 / 60); acts += g.events.splice(0).filter((e) => e.type === 'act').length; assert.ok(g.bricks.length <= 12 && g.boss.x > 80 && g.boss.x < W - 80) }
+    assert.ok(acts >= 3); assert.equal(g.lives, 3, 'ses attaques ne coûtent pas de balle')
+    for (const k of g.bricks) assert.ok(BRICKS[k.type].from <= g.level && k.y > 100 && k.y < 220, `${k.type} ${k.y}`)
+    for (let i = 0; i < 6000 && g.boss; i++) { keep(); g.step(1 / 60); if (!g.boss) break; const key = g.bricks.find((b) => b.type === 'k'); if (key) g.damage(key, 9, 'ball'); harm(g, 1, g.boss.x + g.boss.core, 80, false) }
+    g.step(1 / 60); assert.equal(g.state, 'won')
+  }
+  assert.equal(new Game({ level: 41 }).guard, false)
+})
+
 test('textes en deux langues, signes et récompenses au complet', () => {
   for (const [k, v] of Object.entries(S)) assert.ok(v.length === 2 && v[0] && v[1], k)
-  for (const d of [...Object.values(BRICKS), ...Object.values(CAPS)]) for (const f of ['name', 'text']) assert.ok(d[f].length === 2 && d[f][0] && d[f][1])
+  for (const d of [...Object.values(BRICKS), ...Object.values(CAPS), ...GUARDS]) for (const f of ['name', 'text']) assert.ok(d[f].length === 2 && d[f][0] && d[f][1])
   for (const [k, c] of Object.entries(CAPS)) { assert.ok(hasSign(k), k); if (c.opp) assert.ok(CAPS[c.opp].good !== c.good, k) }
   const s = { stars: { 1: 7 }, feats: {} }
   for (const i of [...PADDLES, ...BALLS]) { if (typeof i.need === 'string') assert.ok(FEATS[i.need] && S[i.need], i.id); else assert.ok(i.need <= 300); owned(i, s) }

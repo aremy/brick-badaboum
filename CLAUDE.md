@@ -9,6 +9,7 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 | `js/catalog.js` | Briques, bonus, malus : textes, solidité, fréquence, niveau d'arrivée (`from`) |
 | `js/levels.js` | Les 100 niveaux en caractères, les couleurs des dix mondes, les temps à battre (`PAR`) |
 | `js/engine.js` | Les règles, sans affichage ni son. Émet des événements dans `game.events` |
+| `js/guards.js` | Les dix gardiens : entrée, déplacement, attaques, coups reçus (textes dans `catalog.js`, silhouettes dans `draw.js`) |
 | `js/bot.js` | Joueur automatique : anime l'accueil, vérifie les niveaux dans les tests |
 | `js/draw.js` | Dessin des briques, gélules, ennemis, raquettes et balles à gagner |
 | `js/render.js` | Une image de jeu : objets et effets |
@@ -24,6 +25,7 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 - **Rythme** : l'auteur veut que ça avance. Balle de 400 à 520 px/s au départ, jusqu'à +28 % en cours d'échange, chutes rapides, coup de pouce dès 4 s sans brique cassée quand il en reste 8 ou moins, léger guidage pour les 4 dernières. Après tout changement de vitesse ou de mur, recalculer `PAR` (75 % du temps médian du joueur automatique, erreur 0,4).
 - **Mouvement** : entrée des briques en vague, voisines écartées par les chocs, raquette qui penche, balle étirée. Tout s'efface avec `prefers-reduced-motion`.
 - **Étages** : contre la monotonie, le mur dépasse de l'écran dès le niveau 11 et descend quand il reste moins de 14 briques visibles (`moveWall`). Le dessin du niveau est en bas ; au-dessus, des motifs légers (`MOTIFS`), sans acier ni cadenas. L'acier resté en bas s'effrite. Le mur ne fait jamais perdre.
+- **Gardiens** : niveaux 10, 20… 100, une fois le mur vidé, à la place du dernier étage. Tout coup porte, triple au cœur ; un bonus à chaque quart de vie. Son attaque reprend la spécialité du monde. Il garde ses blessures quand on perd une balle, et n'en coûte jamais directement.
 - **Effets** : chaque niveau repart à neuf (trois balles, raquette nue). Raquette = permanent jusqu'au contraire, même après une balle perdue. Balle = 14 secondes. Le contraire annule d'abord.
 - **Lisibilité** : bonus et malus se distinguent par la forme, pas seulement par la couleur. Chaque brique a son signe.
 - **Tirage** : `pick` ne propose que ce qui a du sens avec l'équipement, les briques à l'écran et le niveau. Rien ne doit sembler tomber d'une brique incassable.

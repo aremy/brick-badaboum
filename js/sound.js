@@ -31,6 +31,8 @@ const SOUNDS = {
   good: () => arp([5, 7, 9], 0.06, { v: 0.3 }), bad: () => { tone(230, 0.16, { type: 'sawtooth', v: 0.14 }); tone(160, 0.26, { type: 'sawtooth', v: 0.14, at: 0.12 }) },
   hurt: () => { noise(0.3, 900, 0.8); tone(90, 0.3, { type: 'square', v: 0.25, to: 40 }) }, down: () => { noise(0.18, 3000, 0.4); tone(620, 0.2, { v: 0.3, to: 180 }) }, dive: () => tone(420, 0.35, { type: 'sawtooth', v: 0.06, to: 700 }),
   floor: () => { tone(70, 0.45, { type: 'sine', v: 0.8, to: 160 }); noise(0.4, 700, 0.35) },
+  guard: () => { tone(55, 0.9, { type: 'sawtooth', v: 0.3, to: 90 }); noise(0.8, 500, 0.5) }, act: () => tone(300, 0.16, { type: 'square', v: 0.07, to: 140 }), laid: () => tone(420, 0.05, { v: 0.15 }),
+  strike: (e) => { tone(e.heart ? 520 : 200, 0.12, { type: 'square', v: 0.16, to: e.heart ? 900 : 90 }); noise(0.06, 6000, 0.3) }, slain: () => { noise(0.9, 2400, 1); tone(160, 0.9, { type: 'sine', v: 1, to: 24 }) },
   reveal: () => arp([3, 6], 0.05, { v: 0.25 }), unlock: () => arp([4, 6, 8, 10], 0.07, { v: 0.3 }), net: () => tone(300, 0.2, { v: 0.4, to: 600 }), heal: () => tone(note(6), 0.2, { v: 0.12 }), foam: () => tone(110, 0.08, { v: 0.3 }),
   miss: () => tone(330, 0.5, { v: 0.4, to: 70 }), over: () => { tone(330, 0.3, { v: 0.35, to: 200 }); tone(200, 0.6, { v: 0.35, to: 60, at: 0.28 }) }, won: () => arp([5, 7, 9, 10, 12, 14], 0.08, { v: 0.32 }), tap: () => tone(240, 0.06, { v: 0.25, to: 320 }),
 }

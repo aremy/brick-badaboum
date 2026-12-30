@@ -1,6 +1,7 @@
 // Les règles du jeu, sans affichage ni son : le jeu, la démo de l'accueil et les tests s'en servent tel quel.
 import { BRICKS, CAPS, BALL_TIME } from './catalog.js'
-import { floorsOf, COLS } from './levels.js'
+import { floorsOf, floorCount, guarded, COLS } from './levels.js'
+import { enter, moveGuard, harm, bounce, GW, GH } from './guards.js'
 
 export const W = 440, H = 640, PADDLE_Y = 584, PADDLE_H = 14, NET_Y = 608
 export const BW = W / COLS, BH = 21, TOP = 40
@@ -32,6 +33,7 @@ export class Game {
   constructor({ level = 1, lives = 3, rng = Math.random, bricks = null, help = false }) {
     Object.assign(this, { level, rng, lives, kit: freshKit(), typed: false })
     this.drops = bricks ? [0] : drops(level); this.floor = 1; this.sunk = 0
+    this.floors = bricks ? 1 : floorCount(level); this.guard = !bricks && guarded(level); this.boss = null; this.W = W; this.size = { BW, BH, TOP }
     this.bricks = (bricks || levelBricks(level)).map((b) => this.dress({ ...b }, b.type))
     this.paddle = { x: W / 2, target: W / 2, w: WIDTHS[this.kit.width + 2], stun: 0 }
     this.fx = { size: 0, sizeT: 0, pace: 0, paceT: 0, power: null, powerT: 0 }
@@ -71,8 +73,8 @@ export class Game {
     const a = clamp((b.x - this.paddle.x) / (this.paddle.w / 2), -1, 1) * 1.05
     b.vx = Math.sin(a); b.vy = -Math.cos(a)
     // Fin de niveau : la balle penche un peu vers la brique la plus proche de sa route
-    if (this.left > 4) return
-    let turn = null
+    if (this.left > 4 && !this.boss) return
+    let turn = this.boss ? Math.atan2(this.boss.x + this.boss.core - b.x, b.y - this.boss.y) - a : null
     for (const k of this.bricks) if (!this.isHard(k)) { const d = Math.atan2(k.x + k.w / 2 - b.x, b.y - k.y - k.h / 2) - a; if (turn === null || Math.abs(d) < Math.abs(turn)) turn = d }
     if (turn !== null) { const n = a + clamp(turn, -0.2, 0.2); b.vx = Math.sin(n); b.vy = -Math.cos(n) }
   }
@@ -107,7 +109,7 @@ export class Game {
       if (this.fx[k + 'T'] > 0 && (this.fx[k + 'T'] -= dt) <= 0) { this.fx[k] = zero; this.emit('fade', { k }) }
     }
 
-    this.moveWall(dt); this.moveBricks(dt)
+    this.moveWall(dt); this.moveBricks(dt); if (this.boss) moveGuard(this, dt, waiting)
     for (const b of this.balls) this.moveBall(b, dt)
     const before = this.balls.length, last = this.balls[0]?.x
     this.balls = this.balls.filter((b) => b.y < H + 24)
@@ -122,10 +124,11 @@ export class Game {
       this.idle = 0
       // Il tombe du haut de l'écran, dans une colonne sans acier : rien ne doit sembler sortir d'une brique incassable
       const free = [...Array(COLS)].map((_, c) => (c + 0.5) * BW).filter((x) => !this.bricks.some((k) => k.type === '#' && Math.abs(k.x + k.w / 2 - x) < k.w * 0.6))
-      const kinds = ['multi', 'fire', 'gun'].filter((k) => CAPS[k].from <= this.level && !(k === 'gun' && (this.kit.gun || this.bricks.every((b) => 'h#'.includes(b.type)))))
+      const kinds = ['multi', 'fire', 'gun'].filter((k) => CAPS[k].from <= this.level && !(k === 'gun' && (this.kit.gun || (!this.boss && this.bricks.every((b) => 'h#'.includes(b.type))))))
       this.drop(free.length ? free[Math.floor(this.rng() * free.length)] : W / 2, -10, kinds[Math.floor(this.rng() * kinds.length)])
     }
-    if (this.state === 'play' && !this.left) { this.state = 'won'; this.emit('won') }
+    if (this.state !== 'play' || this.left || this.boss) return
+    if (this.guard) { this.guard = false; this.floor = this.floors; enter(this) } else { this.state = 'won'; this.emit('won') }
   }
 
   /** Le mur s'éclaircit : l'étage suivant descend. Une brique restée trop bas le retient ; l'acier, lui, s'effrite. */
@@ -134,7 +137,7 @@ export class Game {
     let n = 0, low = 0
     for (const k of this.bricks) if (k.type !== '#' && seen(k)) { if (k.y > TOP - 1) n++; low = Math.max(low, k.y + k.h) }
     const goal = this.drops[this.floor - 1]
-    if (this.sunk >= goal) { if (n < THIN) { this.floor++; this.emit('floor', { n: this.floor, of: this.drops.length }) } return }
+    if (this.sunk >= goal) { if (n < THIN) { this.floor++; this.emit('floor', { n: this.floor, of: this.floors }) } return }
     const d = Math.min(230 * dt, goal - this.sunk, LINE - low)
     if (d <= 0) return
     this.sunk += d; for (const k of this.bricks) k.y += d
@@ -142,6 +145,7 @@ export class Game {
   }
 
   moveBricks(dt) {
+    if (this.boss) this.bricks = this.bricks.filter((b) => !b.life || (b.life -= dt) > 0 || this.emit('dust', { b }))
     for (const b of this.bricks) {
       if (b.flash > 0) b.flash -= dt
       if (b.type === 'f') b.solid = (this.time + b.col * 0.35 + b.row * 0.2) % 4.6 < 3
@@ -180,6 +184,7 @@ export class Game {
       if (d < bd) { bd = d; best = k }
     }
     if (best) this.touch(b, best, r)
+    else if (this.boss) bounce(this, b, r)
 
     // Jamais de va-et-vient horizontal sans fin, ni de boucle entre deux aciers
     if (b.bored > 6) { b.bored = 3; const a = Math.atan2(b.vy, b.vx) + (this.rng() - 0.5) * 0.7; b.vx = Math.cos(a); b.vy = Math.sin(a) }
@@ -251,9 +256,9 @@ export class Game {
   pick(good) {
     const { width, speed, gun } = this.kit, fx = this.fx
     const near = this.bricks.filter((k) => k.type !== '#' && seen(k)), part = (f) => near.filter(f).length / (near.length || 1)
-    const tough = part((k) => k.hp > 1), helmets = part((k) => k.type === 'h'), prey = part((k) => 'bn'.includes(k.type)) > 0 || this.foes.some((f) => !f.armor), few = this.left < 5
+    const tough = part((k) => k.hp > 1), helmets = part((k) => k.type === 'h'), prey = part((k) => 'bn'.includes(k.type)) > 0 || this.foes.some((f) => !f.armor), few = this.left < 5 && !this.boss
     const useless = {
-      fire: few, zap: few, foam: few,
+      fire: few, zap: few || !!this.boss, foam: few,
       wide: width >= 2, narrow: width <= -2, swift: speed >= (this.typed ? 1 : 0), /* au doigt et à la souris, elle ne sert qu'à annuler la raquette lourde */ heavy: speed <= -1, gun: gun >= 1 || helmets > 0.6, gun2: gun !== 1 || helmets > 0.6, disarm: gun === 0,
       solo: this.balls.length < 2, multi: this.balls.length > 6, net: this.net > 0, magnet: this.magnet > 0, life: this.lives >= 5,
       big: fx.size > 0, small: fx.size < 0, slow: fx.pace < 0, quick: fx.pace > 0,
@@ -319,6 +324,8 @@ export class Game {
         else { this.foes.splice(this.foes.indexOf(foe), 1); this.downed++; this.score += 100; this.emit('down', { x: foe.x, y: foe.y }) }
         return false
       }
+      const B = this.boss
+      if (B && !B.ghost && Math.abs(s.x - B.x) < GW && Math.abs(s.y - B.y) < GH) { harm(this, 1, s.x, s.y, true); return false }
       const k = this.bricks.find((o) => o.solid && s.x > o.x && s.x < o.x + o.w && s.y < o.y + o.h && s.y > o.y)
       if (!k) return s.y > -10
       if (this.isHard(k) || k.type === 'h') { k.flash = 0.12; this.emit('clank', { b: k }) } else this.damage(k, 1, 'shot')

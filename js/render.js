@@ -1,9 +1,9 @@
 // Affichage d'une partie sur le canvas. Il est transparent : le décor est une image fixe posée dessous (frame.js).
 // Règles de fluidité, pour un téléphone à 120 images par seconde : aplats et traits seulement ; tous les dessins sur une même planche,
 // préparée avant le niveau ; aucune image créée en pleine partie ; peu de particules, tracées d'un seul coup par couleur.
-import { W, H, TOP, PADDLE_Y, PADDLE_H, NET_Y } from './engine.js'
-import { BRICKS, CAPS, BALL_TIME } from './catalog.js'
-import { brick, capsule, foe, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, RED, STEEL, AMBER, GREEN } from './draw.js'
+import { W, H, TOP, BW, BH, PADDLE_Y, PADDLE_H, NET_Y } from './engine.js'
+import { BRICKS, CAPS, GUARDS, BALL_TIME } from './catalog.js'
+import { brick, capsule, foe, guard, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, RED, STEEL, AMBER, GREEN } from './draw.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const TAU = Math.PI * 2
@@ -45,7 +45,8 @@ export class View {
   /** Posé pile sur les pixels de l'écran : net, et sans calcul de lissage */
   put(s, x, y) { const z = this.scale; this.c.drawImage(s.img, s.x, s.y, s.w, s.h, Math.round(x * z) / z, Math.round(y * z) / z, s.w / z, s.h / z) }
   /** Avant le niveau : tout ce qui pourra apparaître est déjà dessiné */
-  prepare(bricks) {
+  prepare(bricks, w = -1) {
+    if (w >= 0) { this.hull(w); this.hull(w, true); bricks = bricks.concat([...GUARDS[w].lays].flatMap((type) => [6, 7].map((row) => ({ type, row, w: BW, h: BH })))) }
     const inks = new Set([LIGHT, RED, AMBER, this.trail()])
     bricks = bricks.flatMap((k) => (k.type === 'l' ? [k, { ...k, type: '1' }] : [k])) // un cadenas ouvert devient simple
     for (const k of bricks) {
@@ -55,6 +56,7 @@ export class View {
     for (const col of inks) { for (const d of DIGITS) this.letter(d, 11, col); for (const d of SCORE) this.letter(d, 13, col) }
     for (const kind of Object.keys(CAPS)) { this.cap(kind); this.badge(kind) }
   }
+  hull(w, white) { const ink = this.world.inks[0]; return this.stamp(`guard${white ? 1 : 0}`, 168, 56, 84, 28, (q) => guard(q, w, ink, white && LIGHT)) }
   letter(d, px, col) { return this.stamp(`${d}${px}${col}`, px, px * 1.1, px / 2, px * 0.55, (q) => { q.font = type(px, 700); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = col; q.fillText(d, 0, 0.5) }) }
   cap(kind) { return this.stamp(`cap${kind}`, 48, 24, 24, 12, (q) => capsule(q, kind, CAPS[kind].good)) }
   badge(kind) { return this.stamp(`s${kind}`, 24, 20, 12, 10, (q) => sign(q, kind, 0, 0, 0.8, CAPS[kind].good ? LIGHT : RED)) }
@@ -108,6 +110,10 @@ export class View {
       dust: () => this.crumble(k, 3),
       // Un étage arrive : on l'annonce, et tout le terrain accuse le coup
       floor: () => { sweep(this.words, (w) => w.size < 20); this.word(`${say('floor')} ${e.n}/${e.of}`, W / 2, 330, 30); this.jolt(3) },
+      // Gardien : il entre, encaisse, et vole en éclats
+      guard: () => this.jolt(6), laid: () => this.box(k, LIGHT), act: () => this.ring(cx, cy, 34, RED),
+      strike: () => { this.spray(cx, cy, e.heart ? 14 : 6, e.heart ? AMBER : LIGHT, e.heart ? 620 : 420); if (e.heart) { this.ring(cx, cy, 40, AMBER, 3); this.jolt(4) } },
+      slain: () => { this.ring(cx, cy, 200, AMBER, 5); this.ring(cx, cy, 120, LIGHT, 3); this.spray(cx, cy, 30, AMBER, 1000); this.jolt(14); if (!calm.matches) for (let i = 0; i < 40; i++) this.digit(cx + (Math.random() - 0.5) * 130, cy, (Math.random() - 0.5) * 320, -200 * Math.random(), i % 3 ? this.world.inks[0] : LIGHT, 0.6 + Math.random() * 0.6) },
       reveal: () => { this.box(k, LIGHT); this.crumble(k, 3) },
       boom: () => { this.ring(cx, cy, 90, AMBER, 4); this.spray(cx, cy, 12, AMBER, 900); this.push(game, cx, cy, 140, 17); this.jolt(9) },
       zap: () => this.bolts.push({ ...e, t: 0 }),
@@ -136,6 +142,7 @@ export class View {
 
     if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt * 1.8); c.globalAlpha = this.alarm; c.fillStyle = RED; c.fillRect(0, H - 4, W, 4); c.globalAlpha = 1 }
     for (const m of this.marks) { const n = 26 * (1 - m.t); c.fillStyle = LIGHT; if (m.y === 0) c.fillRect(m.x - n, 0, n * 2, 2); else c.fillRect(m.x ? W - 2 : 0, m.y - n, 2, n * 2) }
+    if (g.boss) this.drawGuard(g)
     if (this.fall === null) this.drawWall(g, dt); else { this.fall += dt; this.collapse(g) }
     if (banner) this.banner(banner)
     if (g.net) { c.fillStyle = GREEN; c.fillRect(0, NET_Y - 1, W, 2) }
@@ -145,6 +152,18 @@ export class View {
     for (const f of g.foes) { c.save(); c.translate(f.x, f.y); foe(c, f, this.t); c.restore() }
     this.drawBalls(g); this.drawEffects(dt)
     if (hud) this.drawStatus(g)
+  }
+
+  drawGuard(g) {
+    const c = this.c, B = g.boss, ink = this.world.inks[0], x = B.x + B.core
+    if (B.ghost) c.globalAlpha = 0.18
+    this.put(this.hull(B.w, B.flash > 0), B.x - 84, B.y - 28)
+    // Le cœur vire au rouge juste avant une attaque
+    const hot = B.next < 0.5; c.beginPath(); c.arc(x, B.y + 2, hot ? 11 : 9, 0, TAU); c.fillStyle = g.locked ? STEEL : hot ? RED : LIGHT; c.fill()
+    if (g.locked) sign(c, 'l', x, B.y + 2, 0.8, '#05080c')
+    c.globalAlpha = 1
+    if (B.shut) { c.fillStyle = LIGHT; c.fillRect(B.x - 80, B.y + 26, 160, 4) }
+    c.fillStyle = this.world.tone; c.fillRect(W / 2 - 110, 10, 220, 4); c.fillStyle = ink; c.fillRect(W / 2 - 110, 10, 220 * Math.max(0, B.hp / B.max), 4)
   }
 
   drawWall(g, dt) {
@@ -269,7 +288,7 @@ export class View {
     if (f.pace) list.push([f.pace > 0 ? 'quick' : 'slow', f.paceT])
     if (f.power) list.push([f.power, f.powerT])
     // Une petite tour, à droite : les étages encore debout
-    const tall = g.drops.length
+    const tall = g.floors
     if (tall > 1) for (let i = 0; i < tall; i++) { c.fillStyle = i < tall - g.floor + 1 ? this.world.inks[0] : this.world.tone; c.fillRect(W - 20, 628 - i * 5, 12, 3) }
     list.forEach(([kind, left, n], i) => {
       const x = 8 + i * 34, y = 612, col = CAPS[kind].good ? LIGHT : RED

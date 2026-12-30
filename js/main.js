@@ -1,9 +1,9 @@
 import { Game, W, H, levelBricks } from './engine.js'
 import { Bot } from './bot.js'
 import { View, sharp } from './render.js'
-import { BRICKS, CAPS } from './catalog.js'
-import { COUNT, PAR, floorCount, WORLDS, worldOf } from './levels.js'
-import { brick, capsule, PADDLES, BALLS } from './draw.js'
+import { BRICKS, CAPS, GUARDS } from './catalog.js'
+import { COUNT, PAR, floorCount, guarded, WORLDS, worldOf } from './levels.js'
+import { brick, capsule, guard, PADDLES, BALLS } from './draw.js'
 import { paintFrame, SIDE, TOP_BAR, FOOT } from './frame.js'
 import { S } from './strings.js'
 import { save, keep, erase } from './store.js'
@@ -40,6 +40,7 @@ function picture(w, hh, paint, zoom = 1) {
 }
 const brickPic = (type, ink = world().inks[0], zoom = 1.5) => picture(52, 33, (c) => { c.translate(6, 6); const def = BRICKS[type]; brick(c, { type, hp: def.hp, max: def.hp, w: 40, h: 21 }, ink) }, zoom)
 const capPic = (kind, zoom = 1.5) => picture(52, 34, (c) => { c.translate(26, 17); capsule(c, kind, CAPS[kind].good) }, zoom)
+const guardPic = (w, zoom = 0.52) => picture(168, 56, (c) => { c.translate(84, 28); guard(c, w, WORLDS[w].inks[0]); c.beginPath(); c.arc(0, 2, 9, 0, 7); c.fillStyle = '#f1f4f7'; c.fill() }, zoom)
 const starPic = (on) => { const e = h('span', { class: on ? 'star on' : 'star', 'aria-hidden': 'true' }); return e }
 
 // ---- État
@@ -81,12 +82,12 @@ function demo() {
 /** Chaque niveau repart de zéro : trois balles, raquette nue */
 function start(level, { help = false } = {}) {
   paint(level); view.clear()
-  game = new Game({ level, help }); game.typed = typed; view.prepare(game.bricks); bot = null; screen = 'game'; tempo = 1; keys.clear()
+  game = new Game({ level, help }); game.typed = typed; view.prepare(game.bricks, guarded(level) ? level / 10 - 1 : -1); bot = null; screen = 'game'; tempo = 1; keys.clear()
   keep()
   show()
   const types = [...new Set(levelBricks(level).map((b) => b.type))].filter((x) => x !== '1' && (BRICKS[x].from === level || !save.seen.includes(x)))
     .sort((a, b) => BRICKS[b].from - BRICKS[a].from).slice(0, 2)
-  const tall = floorCount(level) > 1 && !save.seen.includes('tall')
+  const tall = level > 10 && floorCount(level) > 1 && !save.seen.includes('tall')
   if (types.length || tall) {
     open('intro', [h('h2', {}, t(tall ? 'tall' : types.length > 1 ? 'newBricks' : 'newBrick')), tall && h('p', {}, t('tallText')), types.length > 0 && h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 1.9), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), item(t('start'), close, 'main')])
     save.seen.push(...types.filter((x) => !save.seen.includes(x)), ...(tall ? ['tall'] : [])); keep()
@@ -99,6 +100,14 @@ function firstTime(kind) {
   save.seen.push(kind); keep()
   const c = CAPS[kind]
   open('intro', [h('h2', {}, t(c.good ? 'firstGood' : 'firstBad')), h('ul', { class: 'news' }, h('li', {}, capPic(kind, 1.9), h('div', {}, h('h3', {}, tr(c.name)), h('p', {}, tr(c.text)), effectNote(kind)))), item(t('goOn'), close, 'main')])
+}
+
+/** Un gardien se présente : une carte la première fois, son nom ensuite */
+function meet(w) {
+  const G = GUARDS[w], first = !save.seen.includes('guard')
+  if (save.seen.includes(`guard${w}`)) return view.word(tr(G.name), W / 2, 330, 30)
+  save.seen.push(`guard${w}`, ...(first ? ['guard'] : [])); keep()
+  open('intro', [h('h2', {}, tr(G.name)), first && h('p', {}, t('guardText')), h('ul', { class: 'news' }, h('li', {}, guardPic(w), h('p', {}, tr(G.text)))), item(t('start'), close, 'main')])
 }
 
 const soundLabel = () => `${t('sound')}${L ? '' : ' '}: ${t(save.sound ? 'on' : 'off')}`
@@ -135,7 +144,7 @@ function lose() {
   setTimeout(() => {
     if (!playing() || game.state !== 'over') return
     const again = (help) => () => { close(); start(level, { help }) }
-    open('over', [h('h2', {}, t('over')), h('p', {}, left === 1 ? t('overOne') : t('overText', { n: left })), n >= 3 && h('p', { class: 'note' }, t('helpText')),
+    open('over', [h('h2', {}, t('over')), h('p', {}, game.boss ? t('overGuard') : left === 1 ? t('overOne') : t('overText', { n: left })), n >= 3 && h('p', { class: 'note' }, t('helpText')),
       n >= 3 && item(t('help'), again(true), 'main'), item(t('retry'), again(false), n >= 3 ? '' : 'main'), n >= 6 && level < COUNT && item(t('skip'), () => { close(); start(level + 1) }), item(t('quit'), home)])
   }, calm.matches ? 500 : 1100) // le temps que le mur s'écroule
 }
@@ -168,7 +177,7 @@ const paged = (list, size) => { const n = Math.ceil(list.length / size); at.page
 function glimpse(n) {
   const wall = levelBricks(n), inks = worldOf(n).inks, top = Math.min(40, ...wall.map((b) => b.y)) - 40, low = Math.max(...wall.map((b) => b.y + b.h)) - top, tall = floorCount(n)
   return [picture(W, low + 6, (c) => { for (const b of wall) { c.save(); c.translate(b.x, b.y - top); brick(c, { type: b.type, hp: BRICKS[b.type].hp, max: BRICKS[b.type].hp, w: b.w, h: b.h }, inks[b.row % inks.length]); c.restore() } }, Math.min(0.62, 195 / low)),
-    h('p', { class: 'facts' }, [starPic(save.stars[n] & 4), t('starTime', { t: clock(PAR[n - 1]) }), tall > 1 ? h('span', {}, t('floors', { n: tall })) : '', save.best[n] ? h('span', {}, t('best', { n: save.best[n] })) : ''])]
+    h('p', { class: 'facts' }, [starPic(save.stars[n] & 4), t('starTime', { t: clock(PAR[n - 1]) }), guarded(n) ? h('span', {}, tr(GUARDS[n / 10 - 1].name)) : tall > 1 ? h('span', {}, t('floors', { n: tall })) : '', save.best[n] ? h('span', {}, t('best', { n: save.best[n] })) : ''])]
 }
 
 const SCREENS = {
@@ -187,10 +196,10 @@ const SCREENS = {
     })), view, backItem()]
   },
   book: () => {
-    const all = at.tab === 'bricks' ? Object.entries(BRICKS).map(([x, d]) => [() => brickPic(x, undefined, 1.7), d]) : Object.entries(CAPS).filter(([, c]) => c.good === (at.tab === 'good')).map(([x, d]) => [() => capPic(x, 1.7), d])
+    const all = at.tab === 'bricks' ? Object.entries(BRICKS).map(([x, d]) => [() => brickPic(x, undefined, 1.7), d]) : at.tab === 'guards' ? GUARDS.map((d, w) => [() => guardPic(w), { ...d, from: w * 10 + 10 }]) : Object.entries(CAPS).filter(([, c]) => c.good === (at.tab === 'good')).map(([x, d]) => [() => capPic(x, 1.7), d])
     const [list, turn] = paged(all.sort((a, b) => a[1].from - b[1].from), 4)
-    return [tabs(['bricks', 'good', 'bad'].map((k) => [k, t(k)]), at.tab, (k) => { at.tab = k }), h('p', { class: 'lead' }, t({ bricks: 'brickText', good: 'goodText', bad: 'badText' }[at.tab])),
-      h('ul', { class: 'book' }, list.map(([pic, d]) => h('li', {}, pic(), h('div', {}, h('h3', {}, tr(d.name)), h('p', {}, tr(d.text)), h('p', { class: 'note' }, t('from', { n: d.from })))))), turn, backItem()]
+    return [tabs(['bricks', 'good', 'bad', 'guards'].map((k) => [k, t(k)]), at.tab, (k) => { at.tab = k }), h('p', { class: 'lead' }, t({ bricks: 'brickText', good: 'goodText', bad: 'badText', guards: 'guardText' }[at.tab])),
+      h('ul', { class: 'book' }, list.map(([pic, d]) => h('li', {}, pic(), h('div', {}, h('h3', {}, tr(d.name)), h('p', {}, tr(d.text)), h('p', { class: 'note' }, t(at.tab === 'guards' ? 'level' : 'from', { n: d.from })))))), turn, backItem()]
   },
   styles: () => {
     const k = at.shelf, [list, turn] = paged(k === 'paddle' ? PADDLES : BALLS, 6)
@@ -297,8 +306,9 @@ function react(e) {
   view.react(e, game, t)
   if (!playing()) return
   play(NAMES[e.type]?.(e) || e.type, e)
-  if (save.buzz && ['boom', 'hurt', 'miss'].includes(e.type) && performance.now() - buzzed > 80 && (buzzed = performance.now())) navigator.vibrate?.(e.type === 'boom' ? 20 : 60)
+  if (save.buzz && ['boom', 'hurt', 'miss', 'slain'].includes(e.type) && performance.now() - buzzed > 80 && (buzzed = performance.now())) navigator.vibrate?.(e.type === 'boom' ? 20 : 60)
   if (e.type === 'take') firstTime(e.kind)
+  if (e.type === 'guard') meet(e.w)
   if (e.type === 'break') save.feats.combo = Math.max(save.feats.combo, e.combo)
   if (e.type === 'down') save.feats.downed++
   if (e.type === 'take') save.feats.multi = Math.max(save.feats.multi, game.balls.length)

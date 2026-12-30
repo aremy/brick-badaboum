@@ -22,7 +22,7 @@ test('chaque brique arrive au niveau annoncé, jamais avant', () => {
 
 test('les étages sont de plus en plus nombreux, avec des briques déjà connues', () => {
   let before = 1
-  for (let n = 1; n <= 100; n++) { const f = floorsOf(n); assert.ok(f.length >= before && f.length <= 4); before = f.length; for (const r of f.slice(1).flat()) { assert.equal(r.length, COLS); for (const t of r) assert.ok(t === '.' || (BRICKS[t].from <= n && !'#lk'.includes(t)), `niveau ${n} : ${t}`) } }
+  for (let n = 1; n <= 100; n++) { const f = floorsOf(n); if (n % 10 === 0) f.push([]) /* le gardien */; assert.ok(f.length >= before && f.length <= 4); before = f.length; for (const r of f.slice(1).flat()) { assert.equal(r.length, COLS); for (const t of r) assert.ok(t === '.' || (BRICKS[t].from <= n && !'#lk'.includes(t)), `niveau ${n} : ${t}`) } }
   assert.equal(before, 4)
 })
 

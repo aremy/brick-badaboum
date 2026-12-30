@@ -96,6 +96,23 @@ export function foe(c, f, t) {
   }
 }
 
+// ---- Gardiens : une silhouette par monde. Moitié droite du contour, du haut vers le bas ; l'autre est son reflet.
+const HULLS = [
+  [[0, -20], [40, -16], [66, 0], [40, 16], [0, 20]], [[0, -20], [62, -20], [66, -6], [38, -2], [30, 10], [44, 20], [0, 20]],
+  [[0, -12], [10, -12], [10, -20], [28, -20], [28, -12], [44, -12], [44, -20], [66, -20], [66, 20], [0, 20]], [[0, -8], [16, -20], [28, -6], [66, -20], [54, 10], [28, 8], [14, 20], [0, 20]],
+  [[0, -20], [46, -20], [66, -2], [52, 6], [66, 20], [0, 20]], [[0, -20], [36, -20], [62, -8], [66, 20], [46, 12], [0, 12]],
+  [[0, -10], [20, -20], [66, -12], [66, 0], [36, 8], [22, 20], [0, 20]], [[0, -20], [66, -20], [66, 2], [44, 20], [0, 20]],
+  [[0, -20], [58, -20], [66, -12], [66, 12], [58, 20], [0, 20]], [[0, -20], [14, -8], [28, -20], [44, -8], [66, -20], [66, 8], [52, 20], [0, 20]],
+]
+/** Corps du gardien, centré sur 0,0. `flat` : une seule couleur, pour l'éclair d'un coup. */
+export function guard(c, w, ink, flat) {
+  const half = HULLS[w], hull = (z) => [...half, ...[...half].reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x * z * 1.21, y * z * 1.21])
+  if (flat) return poly(c, hull(1), flat)
+  poly(c, hull(1), mix(ink, '#05080c', 0.84)); line(c, [...hull(1), hull(1)[0], hull(1)[1]], 2, ink)
+  c.globalAlpha = 0.35; line(c, [...hull(0.78), hull(0.78)[0]], 1, ink); c.globalAlpha = 1
+  if (w) rect(c, -50, 1, 100, 2, ink) // le rail du cœur
+}
+
 // ---- Raquettes et balles à gagner. `need` : étoiles, ou exploit (voir FEATS dans progress.js).
 /** Une barre en deux aplats */
 const slab = (c, w, h, a, b, r = 3) => { round(c, -w / 2, 0, w, h, r, b); round(c, -w / 2, 0, w, h - 4, r, a) }
