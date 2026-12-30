@@ -73,14 +73,14 @@ function demo() {
   const top = wall('BRICK', 34, 392, 8, ['#f2f6fb']), low = wall('BADABOUM', 34 + top[0].h + 18, 392, 5, [world().inks[0]])
   view.clear()
   game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
-  game.bricks.forEach((k, i) => { k.hp = k.max = 3; k.col = i * 2 })
+  game.bricks.forEach((k, i) => { k.hp = k.max = 3; k.col = i * 2 }); view.prepare(game.bricks)
   bot = new Bot(game, { error: 0.45 })
 }
 
 // ---- Partie
 function start(level, { kit = freshKit(), lives = 3, help = false } = {}) {
   paint(level); view.clear(); kitAtStart = { ...kit }
-  game = new Game({ level, kit, lives, help }); bot = null; screen = 'game'; tempo = 1; keys.clear()
+  game = new Game({ level, kit, lives, help }); view.prepare(game.bricks); bot = null; screen = 'game'; tempo = 1; keys.clear()
   if (level === save.open) save.run = { level, kit: kitAtStart, lives: game.lives }
   keep()
   show()
@@ -300,7 +300,7 @@ function react(e) {
   view.react(e, game, t)
   if (!playing()) return
   play(NAMES[e.type]?.(e) || e.type, e)
-  if (save.buzz && ['boom', 'hurt', 'miss'].includes(e.type)) navigator.vibrate?.(e.type === 'boom' ? 20 : 60)
+  if (save.buzz && ['boom', 'hurt', 'miss'].includes(e.type) && performance.now() - buzzed > 80 && (buzzed = performance.now())) navigator.vibrate?.(e.type === 'boom' ? 20 : 60)
   if (e.type === 'take') firstTime(e.kind)
   if (e.type === 'break') save.feats.combo = Math.max(save.feats.combo, e.combo)
   if (e.type === 'down') save.feats.downed++
@@ -308,16 +308,14 @@ function react(e) {
   if (e.type === 'won') win()
   if (e.type === 'over') lose()
 }
-let then = 0
+let then = 0, buzzed = 0
 function frame(now) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.05, (now - then) / 1000 || 0); then = now
   const still = !playing() && (calm.matches || screen !== 'home')
   tempo = Math.min(1, tempo + dt * 1.8)
-  // Un choc fort arrête l'image un instant ; la dernière brique la ralentit
-  const held = view.hold > 0; view.hold = Math.max(0, view.hold - dt)
-  let vdt = held ? 0 : dt; if (view.slow > 0 && !card) { view.slow -= dt; vdt *= 0.3 }
-  if (!card && !still && !held) {
+  let vdt = dt; if (view.slow > 0 && !card) { view.slow -= dt; vdt *= 0.3 }
+  if (!card && !still) {
     if (bot) { bot.play(dt); if (!playing() && (game.left < 5 || game.state !== 'play')) demo() } else { steer.f = dt * 60; steer() }
     game.step(dt * tempo)
     for (const e of game.events.splice(0)) react(e)
@@ -341,7 +339,7 @@ addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
 look = save.open; dressUp(); paint(save.open); demo(); resize()
 // Les lettres du titre se mesurent une fois la police arrivée
-Promise.all(['600 20px "Saira"', '600 expanded 20px "Saira"'].map((f) => document.fonts.load(f))).finally(() => { view.sprites.clear(); furnish(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
+Promise.all(['600 20px "Saira"', '600 expanded 20px "Saira"'].map((f) => document.fonts.load(f))).finally(() => { view.fresh(); furnish(); if (screen === 'home') demo(); requestAnimationFrame(frame) })
 
 // ---- Application : installation, jeu hors connexion, mises à jour
 async function setUpApp() {

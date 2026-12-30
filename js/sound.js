@@ -4,7 +4,7 @@ export const sound = { on: true }
 export function wake() {
   if (!sound.on) return
   try {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0.35; const k = ctx.createDynamicsCompressor(); out.connect(k); k.connect(ctx.destination) }
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0.35; const k = ctx.createDynamicsCompressor(); out.connect(k); k.connect(ctx.destination); hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = hiss.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1 }
     if (ctx.state === 'suspended') ctx.resume()
   } catch { sound.on = false }
 }
@@ -15,7 +15,6 @@ function tone(f, d, { type = 'triangle', v = 0.4, to = f, at = 0 } = {}) {
 }
 let hiss
 function noise(d, f, v = 0.5) {
-  if (!hiss) { hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = hiss.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1 }
   const t = ctx.currentTime, s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), g = ctx.createGain()
   s.buffer = hiss; l.type = 'lowpass'; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(80, t + d)
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t); s.stop(t + d)

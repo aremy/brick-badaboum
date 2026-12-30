@@ -1,12 +1,14 @@
 // Affichage d'une partie sur le canvas. Il est transparent : le décor est une image fixe posée dessous (frame.js).
-// Règle de fluidité : aplats et traits seulement. Ni ombre, ni flou, ni dégradé, ni mélange, ni aplat plein écran.
+// Règles de fluidité, pour un téléphone à 120 images par seconde : aplats et traits seulement ; tous les dessins sur une même planche,
+// préparée avant le niveau ; aucune image créée en pleine partie ; peu de particules, tracées d'un seul coup par couleur.
 import { W, H, PADDLE_Y, PADDLE_H, NET_Y } from './engine.js'
-import { CAPS, BALL_TIME } from './catalog.js'
+import { BRICKS, CAPS, BALL_TIME } from './catalog.js'
 import { brick, capsule, foe, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, RED, STEEL, AMBER, GREEN } from './draw.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const TAU = Math.PI * 2
-const DIGITS = '0147+=<>'
+const DIGITS = '0147+=<>', SCORE = '+0123456789'
+const SHEET = 1536 // côté d'une planche, en pixels
 const type = (px, weight = 600) => `${weight} ${px}px "Saira", sans-serif`
 export const sharp = () => Math.min(2, devicePixelRatio || 1) // au-delà, on paie sans rien voir
 /** Fait vivre une liste sans en créer une nouvelle à chaque image */
@@ -15,28 +17,46 @@ const sweep = (list, alive) => { let n = 0; for (let i = 0; i < list.length; i++
 export class View {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d')
-    this.sprites = new Map(); this.trails = new Map(); this.paddle = PADDLES[0]; this.ball = BALLS[0]
-    this.t = 0; this.lean = 0; this.scale = 1; this.held = -1; this.shaking = true; this.clear()
+    this.sprites = new Map(); this.sheets = []; this.trails = new Map(); this.paddle = PADDLES[0]; this.ball = BALLS[0]
+    this.t = 0; this.lean = 0; this.scale = 1; this.shaking = true; this.clear()
   }
   resize(px) {
     this.scale = px * sharp()
-    this.canvas.width = Math.round(W * this.scale); this.canvas.height = Math.round(H * this.scale); this.sprites.clear()
+    this.canvas.width = Math.round(W * this.scale); this.canvas.height = Math.round(H * this.scale); this.fresh()
   }
-  theme(world) { this.world = world; this.sprites.clear() }
+  theme(world) { this.world = world; this.fresh() }
+  fresh() { this.sprites.clear(); for (const s of this.sheets) s.c.clearRect(0, 0, SHEET, SHEET); this.sheets.length = Math.min(1, this.sheets.length); this.at = { x: 0, y: 0, h: 0 } }
   clear() {
     this.bits = []; this.sparks = []; this.rings = []; this.boxes = []; this.marks = []; this.bolts = []; this.words = []; this.trails.clear()
-    this.age = calm.matches ? 9 : 0; this.born = 1; this.fall = this.lastX = null; this.shake = this.streak = this.alarm = this.squash = this.hold = this.slow = this.seen = 0
+    this.age = calm.matches ? 9 : 0; this.born = 1; this.fall = this.lastX = null; this.shake = this.streak = this.alarm = this.squash = this.slow = this.seen = 0
   }
   wipe() { this.c.setTransform(1, 0, 0, 1, 0, 0); this.c.clearRect(0, 0, this.canvas.width, this.canvas.height) }
 
-  /** Dessin gardé en mémoire. L'origine est à (ox, oy). */
+  /** Dessin gardé sur la planche : un rectangle { img, x, y, w, h }. L'origine est à (ox, oy). */
   stamp(key, w, h, ox, oy, paint) {
-    let s = this.sprites.get(key)
-    if (!s) { s = document.createElement('canvas'); s.width = Math.ceil(w * this.scale); s.height = Math.ceil(h * this.scale); const q = s.getContext('2d'); q.scale(this.scale, this.scale); q.translate(ox, oy); paint(q); this.sprites.set(key, s) }
-    return s
+    let s = this.sprites.get(key); if (s) return s
+    const pw = Math.ceil(w * this.scale), ph = Math.ceil(h * this.scale), at = this.at
+    if (at.x + pw > SHEET) { at.x = 0; at.y += at.h + 2; at.h = 0 }
+    if (!this.sheets.length || at.y + ph > SHEET) { const img = document.createElement('canvas'); img.width = img.height = SHEET; this.sheets.push({ img, c: img.getContext('2d') }); at.x = at.y = at.h = 0 }
+    const { img, c } = this.sheets.at(-1); s = { img, x: at.x, y: at.y, w: pw, h: ph }
+    c.save(); c.beginPath(); c.rect(s.x, s.y, pw, ph); c.clip(); c.translate(s.x, s.y); c.scale(this.scale, this.scale); c.translate(ox, oy); paint(c); c.restore()
+    at.x += pw + 2; at.h = Math.max(at.h, ph); this.sprites.set(key, s); return s
   }
   /** Posé pile sur les pixels de l'écran : net, et sans calcul de lissage */
-  put(s, x, y) { const z = this.scale; this.c.drawImage(s, Math.round(x * z) / z, Math.round(y * z) / z, s.width / z, s.height / z) }
+  put(s, x, y) { const z = this.scale; this.c.drawImage(s.img, s.x, s.y, s.w, s.h, Math.round(x * z) / z, Math.round(y * z) / z, s.w / z, s.h / z) }
+  /** Avant le niveau : tout ce qui pourra apparaître est déjà dessiné */
+  prepare(bricks) {
+    const inks = new Set([LIGHT, RED, AMBER, this.trail()])
+    for (const k of bricks) {
+      inks.add(this.inkOf(k)); if (k.glyph) { this.sprite(k); continue }
+      for (const type of k.type === '?' ? ['?', ...Object.keys(BRICKS)] : [k.type]) for (let hp = BRICKS[type].hp; hp > 0; hp = hp === Infinity ? 0 : hp - 1) this.sprite({ ...k, type, hp, max: BRICKS[type].hp })
+    }
+    for (const col of inks) { for (const d of DIGITS) this.letter(d, 11, col); for (const d of SCORE) this.letter(d, 13, col) }
+    for (const kind of Object.keys(CAPS)) { this.cap(kind); this.badge(kind) }
+  }
+  letter(d, px, col) { return this.stamp(`${d}${px}${col}`, px, px * 1.1, px / 2, px * 0.55, (q) => { q.font = type(px, 700); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = col; q.fillText(d, 0, 0.5) }) }
+  cap(kind) { return this.stamp(`cap${kind}`, 48, 24, 24, 12, (q) => capsule(q, kind, CAPS[kind].good)) }
+  badge(kind) { return this.stamp(`s${kind}`, 24, 20, 12, 10, (q) => sign(q, kind, 0, 0, 0.8, CAPS[kind].good ? LIGHT : RED)) }
   inkOf(k) { return inkOf(k.type, k.ink || this.world.inks[k.row % this.world.inks.length]) }
   sprite(k) {
     const ink = k.ink || this.world.inks[k.row % this.world.inks.length]
@@ -45,23 +65,21 @@ export class View {
   trail() { return this.ball.trail || this.world.inks[0] }
 
   // ---- Effets : chiffres, étincelles, contours. Rien ne fond : tout est net, bref, puis disparaît.
-  digit(x, y, vx, vy, col, life) { if (this.bits.length < 150) this.bits.push({ x, y, vx, vy, col, life, n: Math.random() * 8 | 0 }) }
+  digit(x, y, vx, vy, col, life) { if (this.bits.length < 44) this.bits.push({ x, y, vx, vy, col, life, n: Math.random() * 8 | 0 }) }
   /** Une brique se défait en chiffres qui tombent */
-  crumble(k, n = 6) {
+  crumble(k, n = 4) {
     if (calm.matches) return
     const col = this.inkOf(k)
     for (let i = 0; i < n; i++) this.digit(k.x + (i + 0.5) / n * k.w, k.y + Math.random() * k.h, (Math.random() - 0.5) * 110, -60 + Math.random() * 200, i % 3 ? col : LIGHT, 0.3 + Math.random() * 0.45)
   }
   spray(x, y, n, col, force = 420, dir = 0, wide = Math.PI) {
     if (calm.matches) return
-    for (let i = 0; i < n && this.sparks.length < 90; i++) { const a = dir + (Math.random() - 0.5) * wide * 2, v = force * (0.4 + Math.random() * 0.8); this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.1 + Math.random() * 0.18, col }) }
+    for (let i = 0; i < n && this.sparks.length < 36; i++) { const a = dir + (Math.random() - 0.5) * wide * 2, v = force * (0.4 + Math.random() * 0.8); this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.1 + Math.random() * 0.18, col }) }
   }
-  ring(x, y, r, col = this.world.inks[0], w = 2) { this.rings.push({ x, y, r, col, w, t: 0 }) }
-  box(k, col) { if (this.boxes.length < 40) this.boxes.push({ x: k.x, y: k.y, w: k.w, h: k.h, col, t: 0 }) }
+  ring(x, y, r, col = this.world.inks[0], w = 2) { if (this.rings.length < 4) this.rings.push({ x, y, r, col, w, t: 0 }) }
+  box(k, col) { if (this.boxes.length < 8) this.boxes.push({ x: k.x, y: k.y, w: k.w, h: k.h, col, t: 0 }) }
   word(text, x, y, size, col = LIGHT) { if (this.words.length > 7) this.words.shift(); this.words.push({ text, size, col, x: Math.max(60, Math.min(W - 60, x)), y, t: 0 }) }
   jolt(n) { if (this.shaking && !calm.matches) this.shake = Math.max(this.shake, n) }
-  /** Un arrêt de deux images, qui donne du poids au choc */
-  stop(n) { if (!calm.matches && this.t - this.held > 0.3) { this.hold = n; this.held = this.t } }
   /** Un choc écarte un instant les briques voisines */
   push(g, x, y, reach, force) {
     if (calm.matches) return
@@ -77,8 +95,9 @@ export class View {
     const on = {
       break: () => {
         const col = this.inkOf(k), won = game.score - this.seen
-        this.crumble(k, k.glyph ? 10 : 6); this.box(k, col); this.spray(cx, cy, 4, LIGHT, 480); this.push(game, cx, cy, 80, 6); this.jolt(1.4); this.streak = e.combo
-        if (won > 0 && !k.glyph) this.word(`+${won}`, cx, cy, 13, col)
+        const chain = e.how === 'boom'
+        this.crumble(k, chain ? 2 : k.glyph ? 8 : 4); if (!chain) { this.box(k, col); this.spray(cx, cy, 4, LIGHT, 480); this.push(game, cx, cy, 80, 6) }; this.jolt(1.4); this.streak = e.combo
+        if (won > 0 && !k.glyph && !chain) this.word(`+${won}`, cx, cy, 13, col)
         if (e.combo >= 5 && e.combo % 5 === 0) { sweep(this.words, (w) => w.size < 20); this.word(`${e.combo} ${say('streak')}`, cx, cy - 20, Math.min(34, 20 + e.combo * 0.6)) }
       },
       hit: () => { if (!calm.matches) k.py = (k.py || 0) - 4; this.spray(cx, cy + k.h / 2, 5, this.inkOf(k), 360, -up, 1.3) },
@@ -86,10 +105,10 @@ export class View {
       wall: () => { if (this.marks.length < 20) this.marks.push({ x: e.x, y: e.y, t: 0 }) },
       launch: () => this.spray(px, PADDLE_Y - 6, 8, LIGHT, 420, up, 0.7),
       reveal: () => { this.box(k, LIGHT); this.crumble(k, 3) },
-      boom: () => { this.ring(cx, cy, 90, AMBER, 4); this.ring(cx, cy, 52, LIGHT, 2); this.spray(cx, cy, 18, AMBER, 900); this.push(game, cx, cy, 140, 17); this.jolt(9); this.stop(0.034) },
+      boom: () => { this.ring(cx, cy, 90, AMBER, 4); this.spray(cx, cy, 12, AMBER, 900); this.push(game, cx, cy, 140, 17); this.jolt(9) },
       zap: () => this.bolts.push({ ...e, t: 0 }),
       down: () => { this.ring(cx, cy, 44, AMBER, 3); this.spray(cx, cy, 14, AMBER, 640); this.jolt(4); this.word('+100', cx, cy, 18, AMBER) },
-      hurt: () => { this.ring(cx, cy, 80, RED, 4); this.spray(cx, cy, 16, RED, 640); this.jolt(10); this.stop(0.05) },
+      hurt: () => { this.ring(cx, cy, 80, RED, 4); this.spray(cx, cy, 16, RED, 640); this.jolt(10) },
       paddle: () => { this.squash = 1; this.streak = 0; this.spray(e.x, PADDLE_Y - 2, 5, LIGHT, 380, up, 1.3) },
       stick: () => { this.squash = 1; this.streak = 0 }, net: () => this.ring(cx, NET_Y, 40, GREEN),
       unlock: () => { for (const b of game.bricks) if (b.type === 'l') this.box(b, AMBER) },
@@ -100,7 +119,7 @@ export class View {
       // Dernière brique : le temps ralentit
       won: () => { this.slow = calm.matches ? 0 : 0.42; this.ring(W / 2, 240, 300, undefined, 3); this.ring(W / 2, 240, 180, LIGHT) },
       // Partie perdue : le mur s'écroule et la raquette se brise
-      over: () => { this.lost(e.x); this.jolt(14); this.alarm = 1; this.fall = 0; this.stop(0.07) },
+      over: () => { this.lost(e.x); this.jolt(14); this.alarm = 1; this.fall = 0 },
     }
     on[e.type]?.(); this.seen = game.score
   }
@@ -118,7 +137,7 @@ export class View {
     if (g.net) { c.fillStyle = GREEN; c.fillRect(0, NET_Y - 1, W, 2) }
     if (this.fall === null || calm.matches) this.drawPaddle(g, dt); else this.snap(g)
     c.fillStyle = LIGHT; for (const s of g.shots) c.fillRect(s.x - 1.25, s.y - 9, 2.5, 18)
-    for (const k of g.caps) this.put(this.stamp(`cap${k.kind}`, 48, 24, 24, 12, (q) => capsule(q, k.kind, CAPS[k.kind].good)), k.x - 24, k.y - 12)
+    for (const k of g.caps) this.put(this.cap(k.kind), k.x - 24, k.y - 12)
     for (const f of g.foes) { c.save(); c.translate(f.x, f.y); foe(c, f, this.t); c.restore() }
     this.drawBalls(g); this.drawEffects(dt)
     if (hud) this.drawStatus(g)
@@ -161,7 +180,7 @@ export class View {
       const luck = Math.sin(k.x * 12.9 + k.row * 78.2), d = Math.max(0, t - (low - k.row) * 0.026 - (luck + 1) * 0.05), y = k.y + 1050 * d * d
       if (y > H + 30) continue
       const shiver = d ? 0 : Math.sin(t * 90 + k.x) * 1.4
-      c.globalAlpha = k.solid ? 1 : 0.22; c.save(); c.translate(k.x + k.w / 2 + shiver + luck * 60 * d, y + k.h / 2); c.rotate(luck * 2.4 * d); const s = this.sprite(k); c.drawImage(s, -k.w / 2 - 1, -k.h / 2 - 1, s.width / this.scale, s.height / this.scale); c.restore()
+      c.globalAlpha = k.solid ? 1 : 0.22; c.save(); c.translate(k.x + k.w / 2 + shiver + luck * 60 * d, y + k.h / 2); c.rotate(luck * 2.4 * d); const s = this.sprite(k); c.drawImage(s.img, s.x, s.y, s.w, s.h, -k.w / 2 - 1, -k.h / 2 - 1, s.w / this.scale, s.h / this.scale); c.restore()
     }
     c.globalAlpha = 1
   }
@@ -178,14 +197,20 @@ export class View {
   /** La balle tire un ruban plein, effilé, qui garde les angles des rebonds */
   drawBalls(g) {
     const c = this.c, r = g.radius(), pw = g.fx.power, tint = { fire: '#ff6a2b', zap: '#58c8ff', foam: '#ff9ac6' }[pw] || this.trail()
-    const max = 2 * (pw ? 26 : 16 + Math.min(12, this.streak)); c.fillStyle = tint; c.globalAlpha = pw ? 0.75 : 0.5
+    const long = pw ? 190 : 110 + Math.min(80, this.streak * 7); c.fillStyle = tint; c.globalAlpha = pw ? 0.75 : 0.5
     for (const b of g.balls) {
-      let tr = this.trails.get(b); if (!tr) this.trails.set(b, tr = [])
-      if (b.stuck) { tr.length = 0; continue }
-      tr.push(b.x, b.y); if (tr.length > max) tr.splice(0, tr.length - max)
-      const n = tr.length / 2; if (n < 3) continue
-      c.beginPath()
-      for (let s = 1; s >= -1; s -= 2) for (let j = 0; j < n; j++) { const i = s > 0 ? j : n - 1 - j, a = Math.max(0, i - 1) * 2, e = Math.min(n - 1, i + 1) * 2, dx = tr[e] - tr[a], dy = tr[e + 1] - tr[a + 1], q = r * 0.8 * i / n * s / (Math.hypot(dx, dy) || 1); c.lineTo(tr[i * 2] - dy * q, tr[i * 2 + 1] + dx * q) }
+      let tr = this.trails.get(b); if (!tr) this.trails.set(b, tr = { turns: [] })
+      if (b.stuck) { tr.turns.length = 0; tr.x = undefined; continue }
+      const v = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / v, uy = b.vy / v
+      if (tr.x === undefined) tr.turns.push([b.x, b.y]); else if (ux * tr.ux + uy * tr.uy < 0.999) tr.turns.push([tr.x, tr.y])
+      tr.x = b.x; tr.y = b.y; tr.ux = ux; tr.uy = uy; if (tr.turns.length > 6) tr.turns.shift()
+      // De la balle vers la queue, un quadrilatère par segment, de plus en plus fin
+      let x = b.x, y = b.y, left = long; c.beginPath()
+      for (let i = tr.turns.length - 1; i >= 0 && left > 0; i--) {
+        const [tx, ty] = tr.turns[i], d = Math.hypot(tx - x, ty - y); if (d < 0.5) continue
+        const n = Math.min(1, left / d), ex = x + (tx - x) * n, ey = y + (ty - y) * n, a = r * 0.8 * left / long, z = r * 0.8 * Math.max(0, left - d) / long, nx = (y - ty) / d, ny = (tx - x) / d
+        c.moveTo(x + nx * a, y + ny * a); c.lineTo(ex + nx * z, ey + ny * z); c.lineTo(ex - nx * z, ey - ny * z); c.lineTo(x - nx * a, y - ny * a); c.closePath(); left -= d; x = tx; y = ty
+      }
       c.fill()
     }
     c.globalAlpha = 1
@@ -199,9 +224,13 @@ export class View {
   drawEffects(dt) {
     const c = this.c, drag = Math.exp(-dt * 2.4); c.lineCap = 'butt'
     sweep(this.bits, (b) => (b.life -= dt) > 0 && (b.y += (b.vy += 900 * dt) * dt) < H)
-    for (const b of this.bits) { b.x += b.vx * dt; const d = DIGITS[(b.n + b.life * 14 | 0) % 8]; this.put(this.stamp(`d${d}${b.col}`, 10, 12, 5, 6, (q) => { q.font = type(11, 700); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = b.col; q.fillText(d, 0, 0.5) }), b.x - 5, b.y - 6) }
+    for (const b of this.bits) { b.x += b.vx * dt; this.put(this.letter(DIGITS[(b.n + b.life * 14 | 0) % 8], 11, b.col), b.x - 5.5, b.y - 6) }
     sweep(this.sparks, (s) => (s.life -= dt) > 0); c.lineWidth = 1.4
-    for (const s of this.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= drag; s.vy *= drag; const n = Math.min(0.03, s.life * 0.2); c.strokeStyle = s.col; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * n, s.y - s.vy * n); c.stroke() }
+    for (const col of new Set(this.sparks.map((s) => s.col))) { // un seul tracé par couleur
+      c.strokeStyle = col; c.beginPath()
+      for (const s of this.sparks) { if (s.col !== col) continue; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= drag; s.vy *= drag; const n = Math.min(0.03, s.life * 0.2); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx * n, s.y - s.vy * n) }
+      c.stroke()
+    }
     sweep(this.marks, (m) => (m.t += dt * 6) < 1)
     // Contour d'une brique cassée, qui s'ouvre et s'amincit
     sweep(this.boxes, (b) => (b.t += dt * 6) < 1)
@@ -210,9 +239,11 @@ export class View {
     for (const w of this.rings) { c.beginPath(); c.arc(w.x, w.y, w.r * (1 - (1 - w.t) ** 3), 0, TAU); c.lineWidth = w.w * (1 - w.t); c.strokeStyle = w.col; c.stroke() }
     sweep(this.bolts, (b) => (b.t += dt * 6) < 1); c.strokeStyle = LIGHT; c.lineJoin = 'miter'
     for (const b of this.bolts) for (const to of b.to) { c.lineWidth = 2.4 * (1 - b.t); c.beginPath(); c.moveTo(b.from.x, b.from.y); for (let i = 1; i < 4; i++) c.lineTo(b.from.x + (to.x - b.from.x) * i / 4 + (i % 2 ? 6 : -6), b.from.y + (to.y - b.from.y) * i / 4 + (i % 2 ? -5 : 5)); c.lineTo(to.x, to.y); c.stroke() }
-    c.textAlign = 'center'; c.textBaseline = 'middle'
     sweep(this.words, (w) => (w.t += dt) < (w.size > 18 ? 0.8 : 0.45))
-    for (const w of this.words) { const big = w.size > 18, s = this.stamp(`w${w.text}${w.size | 0}${w.col}`, w.text.length * w.size * 0.62 + 8, w.size * 1.3, (w.text.length * w.size * 0.62 + 8) / 2, w.size * 0.65, (q) => { q.font = type(w.size); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = w.col; q.fillText(w.text, 0, 0) }), z = this.scale; this.put(s, w.x - s.width / z / 2, w.y - 24 * (1 - Math.exp(-w.t * 9)) - s.height / z / 2 - (big ? 4 : 0)) }
+    for (const w of this.words) {
+      const y = w.y - 24 * (1 - Math.exp(-w.t * 9))
+      if (w.text[0] === '+') { const n = w.text.length; for (let i = 0; i < n; i++) this.put(this.letter(w.text[i], 13, w.col), w.x + (i - n / 2) * 8.4 - 2, y - 7) } else { c.font = type(w.size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = w.col; c.fillText(w.text, w.x, y) }
+    }
   }
 
   banner({ title, line }) {
@@ -233,7 +264,7 @@ export class View {
     if (f.power) list.push([f.power, f.powerT])
     list.forEach(([kind, left, n], i) => {
       const x = 8 + i * 34, y = 612, col = CAPS[kind].good ? LIGHT : RED
-      this.put(this.stamp(`s${kind}`, 24, 20, 12, 10, (q) => sign(q, kind, 0, 0, 0.8, col)), x, y)
+      this.put(this.badge(kind), x, y)
       if (left) { c.fillStyle = col; c.fillRect(x + 2, y + 21, 20 * left / BALL_TIME, 1.5) }
       if (n > 1) { c.fillStyle = col; c.font = type(11); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(n, x + 23, y + 4) }
     })
