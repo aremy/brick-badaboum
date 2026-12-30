@@ -22,31 +22,35 @@ export class View {
   theme(world) { this.world = world; this.sprites.clear(); this.backdrop = null }
   clear() { this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails.clear(); this.shake = 0 }
 
-  /** Décor : une architecture claire, éclairée d'en haut à gauche. Un volume par monde, dessiné une seule fois. */
+  /** Décor en lignes fines : un motif par monde, dessiné une seule fois. */
   paintBackdrop() {
     const o = document.createElement('canvas'); o.width = this.canvas.width; o.height = this.canvas.height
-    const c = o.getContext('2d'), { bg, tone, art } = this.world, hi = mix(bg, '#ffffff', 0.75), mid = mix(bg, tone, 0.5)
+    const c = o.getContext('2d'), { bg, tone, art, shade } = this.world
     c.scale(this.scale, this.scale)
-    const lin = (x0, y0, x1, y1, a, b) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g }
-    const fill = (f, path) => { c.beginPath(); path(); c.fillStyle = f; c.fill() }
+    c.fillStyle = bg; c.fillRect(0, 0, W, H); c.strokeStyle = c.fillStyle = tone; c.lineWidth = 1
+    const mist = (x, y, q, a = '66') => { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, tone + a); g.addColorStop(1, tone + '00'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = tone }
     const rnd = (i) => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v) }
-    c.fillStyle = lin(0, 0, W * 0.4, H, bg, mix(bg, tone, 0.22)); c.fillRect(0, 0, W, H)
+    const path = (pts) => { c.beginPath(); pts.forEach(([x, y]) => c.lineTo(x, y)); c.stroke() }
+    const stars = (n) => { for (let i = 0; i < n; i++) { const s = 1 + Math.floor(rnd(i) * 3); c.globalAlpha = 0.4 + rnd(i + 50) * 0.6; c.beginPath(); c.arc(rnd(i + 9) * W, rnd(i + 99) * H, s / 2, 0, TAU); c.fill() } c.globalAlpha = 1 }
+    const arc = (x, y, q, a, b, w = 1) => { c.lineWidth = w; c.beginPath(); c.arc(x, y, q, a, b); c.stroke(); c.lineWidth = 1 }
+    const curve = (y, amp, f, ph) => { c.beginPath(); for (let x = 0; x <= W; x += 6) c.lineTo(x, y + Math.sin(x / W * TAU * f + ph) * amp); c.stroke() }
     const arts = {
-      terrace: () => { for (let i = 0; i < 6; i++) { const y = 330 + i * i * 7 + i * 22; fill(lin(0, y, 0, y + 90 + i * 14, hi, mid), () => c.ellipse(W * (0.5 + (i % 2 ? 0.22 : -0.22)), y + 420, 560, 420, 0, 0, TAU)) } },
-      shafts: () => { for (let i = 0; i < 5; i++) { const x = -180 + i * 150; fill(lin(x, 0, x + 260, 260, i % 2 ? mid : hi, bg), () => { c.moveTo(x + 210, 180); c.lineTo(x + 300, 180); c.lineTo(x + 90 - 60, H); c.lineTo(x - 60 - 60, H) }) } },
-      fins: () => { for (let i = 0; i < 8; i++) { const x = i * 55, y = 300 + Math.abs(i - 2.6) * 34; fill(lin(x, 0, x + 55, 0, hi, mix(bg, tone, 0.75)), () => c.rect(x, y, 55, H)); fill(hi, () => { c.moveTo(x, y); c.lineTo(x + 20, y - 16); c.lineTo(x + 75, y - 16); c.lineTo(x + 55, y) }) } },
-      shells: () => { for (let i = 6; i >= 0; i--) { const q = 74 + i * 48; fill(lin(W / 2 - q, 470 - q, W / 2 + q * 0.6, 470 + q, hi, mix(bg, tone, 0.7)), () => c.ellipse(W / 2 + (i % 2 ? 14 : -14), 480, q, q * 0.72, i * 0.35, 0, TAU)) } },
-      waves: () => { for (let i = 0; i < 6; i++) { const y = 340 + i * 54, f = (x) => y + Math.sin(x / W * TAU * 0.8 + i * 0.9) * (46 - i * 3); fill(lin(0, y - 50, W * 0.3, y + 110, hi, mix(bg, tone, 0.7)), () => { c.moveTo(0, H); for (let x = 0; x <= W; x += 6) c.lineTo(x, f(x)); c.lineTo(W, H) }) } },
-      moon: () => { const g = c.createRadialGradient(170, 360, 10, 220, 430, 190); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, mid); g.addColorStop(1, tone); fill(lin(120, 560, 120, H, mix(bg, tone, 0.65), bg), () => c.ellipse(262, 590, 190, 26, 0, 0, TAU)); fill(g, () => c.arc(W / 2, 430, 150, 0, TAU)) },
-      towers: () => { for (const k of [0, 1, 2]) for (let i = 0; i < 6; i++) { const w = 56 + rnd(i + k * 9) * 26, x = i * 82 - 40 + k * 28, y = 330 + k * 74 + rnd(i * 5 + k) * 90; fill(lin(0, y, 0, H, hi, mix(bg, tone, 0.2)), () => c.rect(x, y, w * 0.6, H)); fill(lin(0, y, 0, H, mix(bg, tone, 0.85), mid), () => c.rect(x + w * 0.6, y, w * 0.4, H)) } },
-      hex: () => { const q = 48; for (let j = 4; j < 11; j++) for (let i = -1; i < 7; i++) { const x = i * q * 1.732 + (j % 2) * q * 0.866, y = j * q * 1.5, d = rnd(i * 13 + j * 7 + 40); fill(lin(x - q, y - q, x + q, y + q, mix(hi, bg, d), mix(bg, tone, 0.25 + d * 0.5)), () => { for (let k = 0; k < 6; k++) c.lineTo(x + Math.sin(k * TAU / 6) * (q - 1.5), y + Math.cos(k * TAU / 6) * (q - 1.5)) }) } },
-      rings: () => { for (let i = 7; i >= 0; i--) { const q = 34 + i * 40, up = i % 2; fill(lin(W / 2 - q * 0.7, 450 - q * 0.7, W / 2 + q * 0.7, 450 + q * 0.7, up ? hi : mix(bg, tone, 0.7), up ? mix(bg, tone, 0.7) : hi), () => c.arc(W / 2, 450, q, 0, TAU)) } },
-      portal: () => { for (let i = 7; i >= 0; i--) { const q = 26 * 1.36 ** i, x = W / 2 + (7 - i) * 3; fill(lin(x - q, 440 - q, x + q, 440 + q, mix(hi, tone, (7 - i) * 0.08), mix(bg, tone, 0.45 + (7 - i) * 0.07)), () => c.roundRect(x - q, 440 - q * 1.15, q * 2, q * 2.3, q)) } },
+      // Un horizon courbe et quelques méridiens
+      grid: () => { stars(40); mist(W / 2, H, 420, '88'); for (let i = 0; i < 7; i++) { c.globalAlpha = 1 - i * 0.13; arc(W / 2, H + 620 + i * 34, 860, 0, TAU, i ? 1 : 2) } c.globalAlpha = 1 },
+      rays: () => { mist(W / 2, 400, 330, '99'); for (let i = 0; i < 7; i++) { c.globalAlpha = 1 - i * 0.12; arc(W / 2, 400, 60 + i * i * 9 + i * 26, i, i + 4.4, i % 2 ? 1 : 2.5) } c.globalAlpha = 1 },
+      circuit: () => { mist(W * 0.8, 470, 340); for (let i = 0; i < 11; i++) { const x = 20 + i * 40, y = 300 + rnd(i) * 160, d = (rnd(i + 20) > 0.5 ? 1 : -1) * 40, z = y + 70 + rnd(i + 40) * 90; c.globalAlpha = 0.45 + rnd(i + 3) * 0.55; c.beginPath(); c.moveTo(x, y); c.arcTo(x, z, x + d, z + 40, 14); c.arcTo(x + d, z + 40, x + d, H, 14); c.lineTo(x + d, H); c.lineWidth = 1.5; c.stroke(); c.beginPath(); c.arc(x, y, 3.5, 0, TAU); c.fill() } c.globalAlpha = 1; c.lineWidth = 1 },
+      crew: () => { mist(W / 2, 440, 330, '77'); for (let i = 0; i < 9; i++) { c.globalAlpha = 1 - i * 0.09; c.beginPath(); c.ellipse(W / 2, 450, 44 + i * 27, 26 + i * 19, i * 0.16, 0, TAU); c.stroke() } c.globalAlpha = 1 },
+      scope: () => { mist(W / 2, 480, 360, '77'); for (let i = 0; i < 15; i++) { c.globalAlpha = 0.25 + 0.75 * Math.sin((i + 1) / 16 * Math.PI); curve(440 + i * 7, 74 - i * 3, 1.15, i * 0.13) } c.globalAlpha = 1 },
+      moon: () => { stars(60); mist(W / 2, 430, 260, '77'); const g = c.createLinearGradient(0, 300, 0, 540); g.addColorStop(0, tone); g.addColorStop(1, bg); c.fillStyle = g; c.beginPath(); c.arc(W / 2, 420, 112, 0, TAU); c.fill(); c.save(); c.translate(W / 2, 420); c.rotate(-0.3); c.scale(1, 0.24); for (const [q, w] of [[158, 3], [172, 8], [190, 2]]) arc(0, 0, q, -0.25, Math.PI + 0.25, w); c.restore() },
+      city: () => { mist(W / 2, H, 420, '88'); for (let i = 0; i < 15; i++) { const w = 22 + rnd(i) * 20, hh = 70 + rnd(i * 3) * 220, x = i * 31 - 12; const g = c.createLinearGradient(0, H - hh, 0, H); g.addColorStop(0, tone + 'aa'); g.addColorStop(1, tone + '11'); c.fillStyle = g; c.beginPath(); c.roundRect(x, H - hh, w, hh + 20, 6); c.fill() } },
+      hex: () => { mist(W / 2, 480, 360, '55'); const q = 44; for (let j = 5; j < 12; j++) for (let i = 0; i < 8; i++) { const x = i * q * 1.732 + (j % 2) * q * 0.866, y = j * q * 1.5; c.globalAlpha = rnd(i * 13 + j) * 0.9; c.beginPath(); for (let k = 0; k < 6; k++) c.lineTo(x + Math.sin(k * TAU / 6) * (q - 4), y + Math.cos(k * TAU / 6) * (q - 4)); c.closePath(); c.stroke() } c.globalAlpha = 1 },
+      discs: () => { mist(W / 2, 420, 300, '77'); for (let i = 0; i < 7; i++) { const a = rnd(i) * 6; arc(W / 2, 420, 46 + i * 40, a, a + 4.6, i % 3 ? 1.2 : 6) } },
+      tunnel: () => { stars(30); mist(W / 2, 420, 340, 'aa'); for (let i = 0; i < 11; i++) { const q = 1.36 ** i * 13; c.globalAlpha = 0.35 + i * 0.06; c.save(); c.translate(W / 2, 420); c.rotate(i * 0.11); c.beginPath(); c.roundRect(-q, -q, q * 2, q * 2, q * 0.6); c.stroke(); c.restore() } c.globalAlpha = 1 },
     }
     arts[art]()
-    // Le haut, derrière les briques, reste calme ; le bas s'éclaircit pour détacher la raquette
-    c.fillStyle = lin(0, 0, 0, H * 0.66, bg, bg + '00'); c.fillRect(0, 0, W, H * 0.66)
-    c.fillStyle = lin(0, H * 0.72, 0, H, bg + '00', bg + 'cc'); c.fillRect(0, H * 0.7, W, H * 0.3)
+    // Le haut, derrière les briques, reste calme
+    const v = c.createLinearGradient(0, 0, 0, H * 0.6); v.addColorStop(0, bg); v.addColorStop(0.45, bg + 'cc'); v.addColorStop(1, bg + '00'); c.fillStyle = v; c.fillRect(0, 0, W, H * 0.6)
+    c.fillStyle = shade; for (const x of [0, W - 2]) c.fillRect(x, 0, 2, H)
     this.backdrop = o
   }
 
@@ -58,14 +62,14 @@ export class View {
   }
   /** Peint une forme avec son ombre douce, portée vers le bas à droite */
   cast(c, n, paint) {
-    c.save(); c.shadowColor = mix(this.world.tone, DARK, 0.5) + '80'; c.shadowBlur = n * 1.6 * this.scale; c.shadowOffsetX = n * 0.5 * this.scale; c.shadowOffsetY = n * this.scale; paint(); c.restore()
+    c.save(); c.shadowColor = '#000000a0'; c.shadowBlur = n * 1.6 * this.scale; c.shadowOffsetX = n * 0.5 * this.scale; c.shadowOffsetY = n * this.scale; paint(); c.restore()
   }
   put(s, x, y) { this.c.drawImage(s, x, y, s.width / this.scale, s.height / this.scale) }
   sprite(k) {
     const inks = this.world.inks, ink = k.ink || inks[k.row % inks.length]
     return this.stamp(`${k.type}${k.glyph ? k.glyph.text + (k.w | 0) : k.hp}${ink}`, k.w + 4, k.h + 4, 2, 2, (c) => brick(c, k, ink))
   }
-  shadowOf(k) { return this.stamp(`shadow${k.glyph?.text || ''}${k.w | 0}`, k.w + 2 * PAD, k.h + 2 * PAD, PAD, PAD, (c) => this.cast(c, 6, () => shape(c, k, this.world.tone))) }
+  shadowOf(k) { return this.stamp(`shadow${k.glyph?.text || ''}${k.w | 0}`, k.w + 2 * PAD, k.h + 2 * PAD, PAD, PAD, (c) => this.cast(c, 4, () => shape(c, k, this.world.tone))) }
   inkOf(k) { return inkOf(k.type, k.ink || this.world.inks[k.row % this.world.inks.length]) }
 
   // ---- Effets
@@ -138,7 +142,7 @@ export class View {
   }
 
   /** Ombre portée d'un objet rond de rayon r */
-  ground(x, y, r) { const s = this.stamp('ground', 60, 60, 30, 30, (q) => { const g = q.createRadialGradient(0, 0, 4, 0, 0, 28); g.addColorStop(0, mix(this.world.tone, DARK, 0.5) + '90'); g.addColorStop(1, mix(this.world.tone, DARK, 0.5) + '00'); q.fillStyle = g; q.fillRect(-30, -30, 60, 60) }), n = r * 4; this.c.drawImage(s, x - n / 2 + r * 0.45, y - n / 2 + r * 0.9, n, n) }
+  ground(x, y, r) { const s = this.stamp('ground', 60, 60, 30, 30, (q) => { const g = q.createRadialGradient(0, 0, 4, 0, 0, 28); g.addColorStop(0, '#00000080'); g.addColorStop(1, '#00000000'); q.fillStyle = g; q.fillRect(-30, -30, 60, 60) }), n = r * 4; this.c.drawImage(s, x - n / 2 + r * 0.45, y - n / 2 + r * 0.9, n, n) }
 
   drawPaddle(g, dt) {
     const c = this.c, p = g.paddle
@@ -157,14 +161,14 @@ export class View {
   /** La balle laisse une traînée effilée */
   drawBalls(g) {
     const c = this.c, r = g.radius(), pw = g.fx.power
-    const tint = { fire: '#ff5a1f', zap: '#149be0', foam: '#f56fae' }[pw] || this.ball.trail
+    const tint = { fire: '#ff5a1f', zap: '#7cc8e8', foam: '#f0a3c4' }[pw] || this.ball.trail
     c.lineCap = 'butt'; c.strokeStyle = tint
     for (const b of g.balls) {
       let tr = this.trails.get(b); if (!tr) this.trails.set(b, tr = [])
       if (b.stuck) tr.length = 0; else tr.push(b.x, b.y)
       const max = pw ? 60 : 44; if (tr.length > max) tr.splice(0, tr.length - max)
       const n = tr.length / 2
-      for (let i = 1; i < n; i++) { const f = i / n; c.globalAlpha = f * f * (pw ? 0.55 : 0.28); c.lineWidth = r * (pw ? 1.9 : 1.5) * f; c.beginPath(); c.moveTo(tr[i * 2 - 2], tr[i * 2 - 1]); c.lineTo(tr[i * 2], tr[i * 2 + 1]); c.stroke() }
+      for (let i = 1; i < n; i++) { const f = i / n; c.globalAlpha = f * f * (pw ? 0.6 : 0.4); c.lineWidth = r * (pw ? 1.9 : 1.5) * f; c.beginPath(); c.moveTo(tr[i * 2 - 2], tr[i * 2 - 1]); c.lineTo(tr[i * 2], tr[i * 2 + 1]); c.stroke() }
       c.globalAlpha = 1
     }
     for (const b of this.trails.keys()) if (!g.balls.includes(b)) this.trails.delete(b)
@@ -183,16 +187,16 @@ export class View {
     this.bolts = this.bolts.filter((b) => {
       b.t += dt * 5; if (b.t >= 1) return false
       c.globalAlpha = 1 - b.t; c.lineJoin = 'miter'
-      for (const to of b.to) for (const [w, col] of [[6, LIGHT], [2.6, '#149be0']]) { c.beginPath(); c.moveTo(b.from.x, b.from.y); for (let i = 1; i < 4; i++) c.lineTo(b.from.x + (to.x - b.from.x) * i / 4 + (i % 2 ? 6 : -6), b.from.y + (to.y - b.from.y) * i / 4 + (i % 2 ? -5 : 5)); c.lineTo(to.x, to.y); c.lineWidth = w; c.strokeStyle = col; c.stroke() }
+      for (const to of b.to) for (const [w, col] of [[6, '#4f9fc4'], [2.4, LIGHT]]) { c.beginPath(); c.moveTo(b.from.x, b.from.y); for (let i = 1; i < 4; i++) c.lineTo(b.from.x + (to.x - b.from.x) * i / 4 + (i % 2 ? 6 : -6), b.from.y + (to.y - b.from.y) * i / 4 + (i % 2 ? -5 : 5)); c.lineTo(to.x, to.y); c.lineWidth = w; c.strokeStyle = col; c.stroke() }
       c.globalAlpha = 1; return true
     })
     c.textAlign = 'center'; c.textBaseline = 'middle'
-    this.words = this.words.filter((w) => { w.t += dt; if (w.t > 1) return false; c.globalAlpha = Math.min(1, (1 - w.t) * 3); c.font = `700 19px ${FONT}`; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = this.world.bg; c.strokeText(w.text, w.x, w.y - w.t * 26); c.fillStyle = DARK; c.fillText(w.text, w.x, w.y - w.t * 26); c.globalAlpha = 1; return true })
+    this.words = this.words.filter((w) => { w.t += dt; if (w.t > 1) return false; c.globalAlpha = Math.min(1, (1 - w.t) * 3); c.font = `700 19px ${FONT}`; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = this.world.bg; c.strokeText(w.text, w.x, w.y - w.t * 26); c.fillStyle = LIGHT; c.fillText(w.text, w.x, w.y - w.t * 26); c.globalAlpha = 1; return true })
   }
 
   banner({ title, line }) {
     const c = this.c; c.textAlign = 'center'; c.textBaseline = 'middle'
-    c.lineJoin = 'round'; c.strokeStyle = this.world.bg; c.fillStyle = DARK
+    c.lineJoin = 'round'; c.strokeStyle = this.world.bg; c.fillStyle = LIGHT
     c.font = `800 44px ${FONT}`; c.lineWidth = 10; c.strokeText(title, W / 2, 440); c.fillText(title, W / 2, 440)
     c.font = `500 16px ${FONT}`; c.lineWidth = 7; c.strokeText(line, W / 2, 478); c.fillText(line, W / 2, 478)
   }
@@ -208,11 +212,11 @@ export class View {
     if (f.pace) list.push([f.pace > 0 ? 'quick' : 'slow', f.paceT])
     if (f.power) list.push([f.power, f.powerT])
     list.forEach(([kind, left, n], i) => {
-      const x = 5 + i * 32, y = 614, good = CAPS[kind].good, col = good ? GREEN : RED
-      c.fillStyle = LIGHT; c.beginPath(); c.roundRect(x, y, 28, 22, 5); c.fill()
+      const x = 5 + i * 32, y = 614, good = CAPS[kind].good, col = good ? LIGHT : RED
+      c.fillStyle = this.world.tone; c.beginPath(); c.roundRect(x, y, 28, 22, 6); c.fill()
       sign(c, kind, x + 14, y + (left ? 9.2 : 11), left ? 0.72 : 0.8, col)
       if (left) { c.fillStyle = col; c.beginPath(); c.roundRect(x + 4, y + 17, 20 * left / BALL_TIME, 2, 1); c.fill() }
-      if (n > 1) { c.fillStyle = DARK; c.beginPath(); c.arc(x + 24.5, y + 1.5, 6, 0, TAU); c.fill(); c.fillStyle = LIGHT; c.font = `700 10px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x + 24.5, y + 2) }
+      if (n > 1) { c.fillStyle = LIGHT; c.beginPath(); c.arc(x + 24.5, y + 1.5, 6, 0, TAU); c.fill(); c.fillStyle = DARK; c.font = `700 10px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x + 24.5, y + 2) }
     })
   }
 }

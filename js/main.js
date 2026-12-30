@@ -65,7 +65,7 @@ function wall(word, y, width, gap, inks) {
   })
 }
 function demo() {
-  const [a, b, d] = world().inks, top = wall('BRICK', 40, 384, 9, [a]), low = wall('BADABOUM', 40 + top[0].h + 14, 384, 6, [b, b, d, d])
+  const [a, b] = world().inks, top = wall('BRICK', 40, 384, 9, ['#f1f4f7']), low = wall('BADABOUM', 40 + top[0].h + 14, 384, 6, [a, a, b, b])
   view.clear()
   game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
   for (const k of game.bricks) k.hp = k.max = 3

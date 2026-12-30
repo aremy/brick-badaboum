@@ -1,12 +1,10 @@
 // Dessin des briques, capsules, ennemis, raquettes et balles. Tout est produit par le code : aucune image.
-// Le vocabulaire : des aplats mats et francs, des ombres douces (posées par render.js), des signes pleins et simples.
-export const LIGHT = '#ffffff', DARK = '#14171f', RED = '#e3202f', STEEL = '#a7b0ba', AMBER = '#ffab00', GREEN = '#00915a', MINT = '#5fe0a0'
+// Le vocabulaire : des aplats mats, des plaques sombres à contour fin pour ce qui résiste, des signes pleins et simples. Aucune lueur.
+export const LIGHT = '#f1f4f7', DARK = '#0e1116', RED = '#f0525f', STEEL = '#8a94a3', AMBER = '#f2b04a', GREEN = '#5cc9a0', MINT = '#8fdcb4'
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 export const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') }
 
-/** Assombrit une couleur sans la ternir */
-const deep = (col, t) => mix(col, '#' + rgb(col).map((v) => Math.round(v * v / 255 * 0.62).toString(16).padStart(2, '0')).join(''), Math.max(...rgb(col)) < 100 ? t * 0.35 : t)
 /** Encre lisible sur une couleur donnée */
 export const over = (col) => { const [r, g, b] = rgb(col); return r * 0.3 + g * 0.59 + b * 0.11 > 158 ? DARK : LIGHT }
 const rect = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h) }
@@ -54,9 +52,9 @@ Object.assign(SIGNS, {
 export function sign(c, key, x, y, z, col) { c.save(); c.translate(x, y); c.scale(z, z); SIGNS[key](c, col); c.restore() }
 export const hasSign = (k) => !!SIGNS[k]
 
-// ---- Briques : un aplat mat, plus profond quand elle est solide, et un signe propre à chaque type
-export const R = 3.5 // arrondi des briques
-export const inkOf = (type, ink) => ({ '#': STEEL, '?': DARK, x: '#ff3d1f', b: DARK, B: DARK, n: DARK, N: DARK, g: LIGHT, k: AMBER }[type] || ink)
+// ---- Briques : pleine quand un coup suffit, plaque sombre à contour fin quand elle résiste
+export const R = 4 // arrondi des briques
+export const inkOf = (type, ink) => ({ '#': STEEL, '?': LIGHT, x: '#ec6a45', b: AMBER, B: AMBER, n: MINT, N: MINT }[type] || ink)
 /** La forme seule : sert au dessin, à l'ombre et à l'éclair blanc */
 export function shape(c, { w, h, glyph }, col) {
   if (!glyph) return round(c, 1, 1, w - 2, h - 2, R, col)
@@ -65,41 +63,41 @@ export function shape(c, { w, h, glyph }, col) {
 export function brick(c, k, rowInk) {
   const { type, hp, max, w, h } = k, ink = inkOf(type, rowInk), cx = w / 2, cy = h / 2
   if (k.glyph) return shape(c, k, ink)
-  const face = '235mlr'.includes(type) ? deep(ink, { 2: 0.12, 3: 0.4, 5: 0.75, l: 0.85, r: 0.3, m: 0.2 }[type]) : ink
-  const mark = { b: AMBER, B: AMBER, n: MINT, N: MINT, g: over(rowInk) === DARK ? deep(rowInk, 0.8) : rowInk }[type] || over(face)
+  const solid = '1gx?'.includes(type), face = solid ? ink : mix(ink, DARK, 0.76), mark = solid ? DARK : mix(ink, LIGHT, 0.25)
   shape(c, k, face)
-  const cells = () => { for (let i = 0; i < max; i++) { c.globalAlpha = i < hp ? 1 : 0.28; disc(c, cx + (i - (max - 1) / 2) * 6.6, cy, 2, mark) } c.globalAlpha = 1 }
-  const armor = () => { c.beginPath(); c.roundRect(2.6, 2.6, w - 5.2, h - 5.2, R - 1); c.lineWidth = 3.2; c.strokeStyle = STEEL; c.stroke() }
+  const frame = (col, t) => { c.beginPath(); c.roundRect(1 + t / 2, 1 + t / 2, w - 2 - t, h - 2 - t, R - t / 2); c.lineWidth = t; c.strokeStyle = col; c.stroke() }
+  if (!solid && type !== '#') frame(mix(ink, DARK, 0.12), 1.3)
+  const cells = () => { for (let i = 0; i < max; i++) { c.globalAlpha = i < hp ? 1 : 0.25; disc(c, cx + (i - (max - 1) / 2) * 6.6, cy, 2, mark) } c.globalAlpha = 1 }
+  const clip = (fn) => { c.save(); c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, R); c.clip(); fn(); c.restore() }
   const art = {
     2: cells, 3: cells, 5: cells,
-    m: () => { cells(); for (const [px, s] of [[7.5, -1], [w - 7.5, 1]]) line(c, [[px - s * 1.4, cy - 3], [px + s * 1.4, cy], [px - s * 1.4, cy + 3]], 1.7, mark) },
-    '#': () => { c.save(); c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, R); c.clip(); for (let x = -h; x < w; x += 9) line(c, [[x, h], [x + h, 0]], 2.6, '#c3cad2'); c.restore() },
-    B: () => { armor(); sign(c, 'b', cx, cy, 0.84, mark) }, N: () => { armor(); sign(c, 'n', cx, cy, 0.84, mark) },
-    h: () => { c.save(); c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, R); c.clip(); rect(c, 0, h - 8, w, 8, '#c9d0d8'); rect(c, 0, h - 8, w, 1.5, DARK); c.restore() },
+    m: () => { cells(); for (const [px, s] of [[7.5, -1], [w - 7.5, 1]]) line(c, [[px - s * 1.4, cy - 3], [px + s * 1.4, cy], [px - s * 1.4, cy + 3]], 1.6, mark) },
+    '#': () => clip(() => { rect(c, 0, 0, w, h, '#39414e'); for (let x = -h; x < w; x += 9) line(c, [[x, h], [x + h, 0]], 2.4, '#4a5464') }),
+    B: () => { frame(STEEL, 3); sign(c, 'b', cx, cy, 0.84, mark) }, N: () => { frame(STEEL, 3); sign(c, 'n', cx, cy, 0.84, mark) },
+    h: () => clip(() => rect(c, 0, h - 7.5, w, 8, '#aeb7c4')),
     r: () => { sign(c, 'r', cx, cy, 0.95, mark); if (hp < max) for (const s of [-1, 1]) line(c, [[cx + s * 15, 2], [cx + s * 12, 8], [cx + s * 14.5, 12], [cx + s * 12, h - 2]], 1.4, mark) },
-    f: () => { c.globalAlpha = 0.9; sign(c, 'f', cx, cy, 1, mark); c.globalAlpha = 1 },
   }
-  if (type === 'g') { c.beginPath(); c.roundRect(1.8, 1.8, w - 3.6, h - 3.6, R - 0.6); c.lineWidth = 1.6; c.strokeStyle = mark; c.stroke() }
   if (art[type]) art[type](); else if (SIGNS[type]) sign(c, type, cx, cy, type === '?' ? 0.95 : 1, mark)
 }
 
-/** Bonus : gélule verte. Malus : forme pointue rouge. La forme suffit à les distinguer. */
+/** Bonus : gélule claire. Malus : forme pointue rouge. La forme suffit à les distinguer. */
 export function capsule(c, kind, good) {
-  if (good) round(c, -17, -10.5, 34, 21, 10.5, GREEN)
+  if (good) round(c, -17, -10.5, 34, 21, 10.5, LIGHT)
   else { const p = [[-20, 0], [-13, -10], [13, -10], [20, 0], [13, 10], [-13, 10]]; poly(c, p, RED); line(c, [...p, p[0]], 2, RED) }
-  sign(c, kind, 0, 0, 0.92, LIGHT)
+  sign(c, kind, 0, 0, 0.92, good ? '#17202b' : '#2a070c')
 }
 
 export function foe(c, f, t) {
   if (f.kind === 'bomb') {
-    const beat = 0.5 + Math.sin(t * 12) / 2
-    disc(c, 0, 0, 10, DARK); disc(c, 0, 0, 2.8 + beat * 2.2, beat > 0.6 ? RED : AMBER)
-    if (f.armor) ring(c, 0, 0, 10, 3.6, STEEL)
+    const col = f.armor ? STEEL : AMBER, beat = 0.5 + Math.sin(t * 12) / 2
+    disc(c, 0, 0, 10, col); disc(c, 0, 0, 7.8, '#170d08'); disc(c, 0, 0, 2.6 + beat * 1.8, beat > 0.6 ? RED : AMBER)
+    if (f.armor) for (let i = 0; i < 3; i++) ring(c, 0, 0, 10.5, 3, LIGHT, i * 2.094 + 0.3, i * 2.094 + 1.1)
   } else { // un drone : coque lisse, visière, trois pattes souples
-    const col = f.armor ? '#8d97a3' : DARK
-    for (const s of [-1, 0, 1]) { const q = Math.sin(t * 9 + s * 1.4) * 2.4; c.beginPath(); c.moveTo(s * 6, 3); c.quadraticCurveTo(s * 9 + q, 7, s * 7.5 - q * 0.5, 12); c.lineWidth = 2.2; c.lineCap = 'round'; c.strokeStyle = col; c.stroke() }
+    const col = f.armor ? '#c3d0e4' : MINT
+    for (const s of [-1, 0, 1]) { const q = Math.sin(t * 9 + s * 1.4) * 2.4; c.beginPath(); c.moveTo(s * 6, 3); c.quadraticCurveTo(s * 9 + q, 7, s * 7.5 - q * 0.5, 12); c.lineWidth = 2; c.lineCap = 'round'; c.strokeStyle = col; c.stroke() }
     c.beginPath(); c.arc(0, 0, 10.5, Math.PI, 0); c.quadraticCurveTo(10.5, 5, 5, 5); c.lineTo(-5, 5); c.quadraticCurveTo(-10.5, 5, -10.5, 0); c.closePath(); c.fillStyle = col; c.fill()
-    round(c, -7, -3.8, 14, 5.4, 2.7, f.armor ? LIGHT : MINT); disc(c, Math.sin(t * 4) * 4, -1.1, 1.9, f.armor ? RED : DARK)
+    round(c, -7, -3.6, 14, 5, 2.5, '#101426'); disc(c, Math.sin(t * 4) * 4, -1.1, 1.7, RED)
+    if (f.armor) ring(c, 0, 0, 13, 1.8, LIGHT, Math.PI * 1.15, Math.PI * 1.85)
   }
 }
 
@@ -108,11 +106,11 @@ export function foe(c, f, t) {
 const slab = (c, w, h, a, b, r = 5) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, a); g.addColorStop(1, mix(a, b, 0.55)); round(c, -w / 2, 0, w, h, r, g) }
 const clipSlab = (c, w, h, r) => { c.beginPath(); c.roundRect(-w / 2, 0, w, h, r); c.clip() }
 export const PADDLES = [
-  { id: 'plain', name: ['Graphite', 'Graphite'], need: 0, draw: (c, w, h) => slab(c, w, h, '#2b303c', '#0b0d12', 7) },
-  { id: 'pencil', name: ['Crayon', 'Pencil'], need: 8, draw: (c, w, h) => { c.save(); clipSlab(c, w, h, 3); c.fillStyle = '#f2b632'; c.fillRect(-w / 2, 0, w, h); c.fillStyle = '#d2901c'; c.fillRect(-w / 2, h * 0.62, w, h); c.fillStyle = '#ef8fa3'; c.fillRect(-w / 2, 0, 8, h); c.fillStyle = STEEL; c.fillRect(-w / 2 + 8, 0, 5, h); poly(c, [[w / 2 - 15, 0], [w / 2, h / 2], [w / 2 - 15, h], [w / 2 + 2, h + 1], [w / 2 + 2, -1]], 'rgba(0,0,0,0)'); c.restore(); poly(c, [[w / 2 - 15, 0], [w / 2 + 3, h / 2], [w / 2 - 15, h]], '#f3dcb4'); poly(c, [[w / 2 - 3, h * 0.33], [w / 2 + 3, h / 2], [w / 2 - 3, h * 0.67]], DARK) } },
+  { id: 'plain', name: ['Craie', 'Chalk'], need: 0, draw: (c, w, h) => slab(c, w, h, '#ffffff', '#b9c4d0', 7) },
+  { id: 'pencil', name: ['Crayon', 'Pencil'], need: 8, draw: (c, w, h) => { c.save(); clipSlab(c, w, h, 3); c.fillStyle = '#f2b632'; c.fillRect(-w / 2, 0, w, h); c.fillStyle = '#d2901c'; c.fillRect(-w / 2, h * 0.62, w, h); c.fillStyle = '#ef8fa3'; c.fillRect(-w / 2, 0, 8, h); c.fillStyle = STEEL; c.fillRect(-w / 2 + 8, 0, 5, h); poly(c, [[w / 2 - 15, 0], [w / 2, h / 2], [w / 2 - 15, h], [w / 2 + 2, h + 1], [w / 2 + 2, -1]], 'rgba(0,0,0,0)'); c.restore(); poly(c, [[w / 2 - 15, 0], [w / 2 + 3, h / 2], [w / 2 - 15, h]], '#f3dcb4'); poly(c, [[w / 2 - 3, h * 0.33], [w / 2 + 3, h / 2], [w / 2 - 3, h * 0.67]], '#6f7a8a') } },
   { id: 'bread', name: ['Baguette', 'Baguette'], need: 20, draw: (c, w, h) => { slab(c, w, h, '#dd9a45', '#a9641f', 7); for (let x = -w / 2 + 12; x < w / 2 - 8; x += 13) line(c, [[x, 7], [x + 6, 3]], 2.6, '#f8dba4') } },
-  { id: 'piano', name: ['Piano', 'Piano'], need: 35, draw: (c, w, h) => { round(c, -w / 2, 0, w, h, 3, DARK); const n = Math.round(w / 9), k = (w - 4) / n; for (let i = 0; i < n; i++) { round(c, -w / 2 + 2 + i * k + 0.5, 2, k - 1, h - 4, 1, LIGHT) } for (let i = 1; i < n; i++) if (![0, 3].includes(i % 7)) { c.fillStyle = DARK; c.fillRect(-w / 2 + 2 + i * k - 1.8, 2, 3.6, h * 0.42) } } },
-  { id: 'skate', name: ['Skate', 'Skateboard'], need: 55, draw: (c, w, h) => { for (const x of [-w / 2 + 14, w / 2 - 14]) { disc(c, x, h - 2, 4.2, '#f7c948'); disc(c, x, h - 2, 1.5, DARK) } round(c, -w / 2, 2, w, 7, 4, '#2c8d88'); round(c, -w / 2 + 2, 0, w - 4, 4, 2, DARK) } },
+  { id: 'piano', name: ['Piano', 'Piano'], need: 35, draw: (c, w, h) => { round(c, -w / 2, 0, w, h, 3, STEEL); const n = Math.round(w / 9), k = (w - 4) / n; for (let i = 0; i < n; i++) { round(c, -w / 2 + 2 + i * k + 0.5, 2, k - 1, h - 4, 1, LIGHT) } for (let i = 1; i < n; i++) if (![0, 3].includes(i % 7)) { c.fillStyle = DARK; c.fillRect(-w / 2 + 2 + i * k - 1.8, 2, 3.6, h * 0.42) } } },
+  { id: 'skate', name: ['Skate', 'Skateboard'], need: 55, draw: (c, w, h) => { for (const x of [-w / 2 + 14, w / 2 - 14]) { disc(c, x, h - 2, 4.2, '#f7c948'); disc(c, x, h - 2, 1.5, DARK) } round(c, -w / 2, 2, w, 7, 4, '#2c8d88'); round(c, -w / 2 + 2, 0, w - 4, 4, 2, '#dfe5ec') } },
   { id: 'rule', name: ['Règle', 'Ruler'], need: 80, draw: (c, w, h) => { slab(c, w, h, '#f9d463', '#c98d1d', 1.5); for (let i = 0, x = -w / 2 + 4; x < w / 2 - 2; x += 4, i++) { c.fillStyle = DARK; c.fillRect(x, 0, 1, i % 5 ? 3 : 6) } } },
   { id: 'worm', name: ['Chenille', 'Caterpillar'], need: 'downed', draw: (c, w, h) => { const n = Math.round(w / 11), k = w / n; for (let i = 0; i < n; i++) { const x = -w / 2 + k * (i + 0.5); disc(c, x, h / 2 + 1, 7, '#3b7d46'); disc(c, x, h / 2 - 0.5, 6.5, i === n - 1 ? RED : i % 2 ? '#8fd17a' : '#6fbf62') } disc(c, w / 2 - 4, h / 2 - 2, 1.6, DARK) } },
   { id: 'tape', name: ['Pansement', 'Plaster'], need: 115, draw: (c, w, h) => { slab(c, w, h, '#f0b08c', '#c9805c', 7); round(c, -13, 0, 26, h, 1, '#f9d3bb'); for (let i = 0; i < 6; i++) disc(c, -7 + (i % 3) * 7, 4.5 + Math.floor(i / 3) * 5, 0.9, '#c9805c'); for (const s of [-1, 1]) for (const x of [21, 27]) disc(c, s * x, h / 2, 0.9, '#c9805c') } },
@@ -123,10 +121,10 @@ export const PADDLES = [
 ]
 /** Dessinées avec un rayon de 10, centrées sur 0,0 */
 export const BALLS = [
-  { id: 'plain', trail: '#14171f', name: ['Graphite', 'Graphite'], need: 0, draw: (c) => { disc(c, 0, 0, 10, DARK) } },
+  { id: 'plain', trail: '#cfe3ee', name: ['Craie', 'Chalk'], need: 0, draw: (c) => { disc(c, 0, 0, 10, '#ffffff') } },
   { id: 'orange', trail: '#f28a1e', name: ['Orange', 'Orange'], need: 5, draw: (c) => { disc(c, 0, 0, 10, '#f28a1e'); disc(c, 0, 0, 8, '#ffe3ae'); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(Math.cos(a) * 1.5, Math.sin(a) * 1.5); c.arc(0, 0, 7, a - 0.4, a + 0.4); c.closePath(); c.fillStyle = '#ffa93b'; c.fill() } } },
   { id: 'hoop', trail: '#e8752c', name: ['Basket', 'Basketball'], need: 14, draw: (c) => { disc(c, 0, 0, 10, '#e8752c'); line(c, [[-10, 0], [10, 0]], 1.6, DARK); line(c, [[0, -10], [0, 10]], 1.6, DARK); ring(c, -12, 0, 8, 1.6, DARK, -0.85, 0.85); ring(c, 12, 0, 8, 1.6, DARK, 2.3, 3.98) } },
-  { id: 'eight', trail: '#14171f', name: ['La huit', 'Eight ball'], need: 28, draw: (c) => { disc(c, 0, 0, 10, DARK); ring(c, 0, 0, 9.4, 1.2, '#5b4f66'); disc(c, 0, 0, 5.4, LIGHT); ring(c, 0, -1.7, 1.4, 1.2, DARK); ring(c, 0, 1.6, 1.7, 1.2, DARK) } },
+  { id: 'eight', trail: '#cfe3ee', name: ['La huit', 'Eight ball'], need: 28, draw: (c) => { disc(c, 0, 0, 10, DARK); ring(c, 0, 0, 9.2, 1.6, '#cfe3ee'); disc(c, 0, 0, 5.4, LIGHT); ring(c, 0, -1.7, 1.4, 1.2, DARK); ring(c, 0, 1.6, 1.7, 1.2, DARK) } },
   { id: 'cookie', trail: '#c98a45', name: ['Cookie', 'Cookie'], need: 45, draw: (c) => { disc(c, 0, 0, 10, '#c98a45'); disc(c, 0, 0, 8.6, '#e2ab66'); for (const [x, y] of [[-4, -3], [3, -5], [4, 3], [-2, 4], [0, -1]]) disc(c, x, y, 1.8, '#5a2f16') } },
   { id: 'melon', trail: '#f0524f', name: ['Pastèque', 'Watermelon'], need: 'multi', draw: (c) => { disc(c, 0, 0, 10, '#2f7a45'); disc(c, 0, 0, 8.2, '#d9efc0'); disc(c, 0, 0, 7.2, '#f0524f'); for (let i = 0; i < 5; i++) disc(c, Math.cos(i * 1.26) * 4.2, Math.sin(i * 1.26) * 4.2, 1.1, DARK) } },
   { id: 'boule', trail: '#8f999d', name: ['Pétanque', 'Pétanque'], need: 68, draw: (c) => { disc(c, 0, 0, 10, '#8f999d'); disc(c, -2, -2, 7, '#c4cccd'); for (const r of [6, 9]) ring(c, 0, 0, r, 1, '#5d676b') } },
