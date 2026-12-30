@@ -32,7 +32,7 @@ npm test    # Node 22 ou plus récent
 
 ## Mettre en ligne
 
-Une seule fois : **Settings → Pages → Deploy from a branch → `gh-pages` / (root)**. Ensuite, chaque envoi sur `main` lance les tests, puis réécrit la branche `gh-pages` s'ils passent : ne la modifiez pas à la main.
+Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, chaque envoi sur `main` lance les tests, puis publie le site s'ils passent.
 
 ## Polices
 
