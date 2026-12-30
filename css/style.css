@@ -105,7 +105,10 @@ button.danger { color: var(--red); }
 .goals .star { width: 26px; height: 26px; }
 .goals .mine { margin-left: auto; font-variant-numeric: tabular-nums; }
 .gift { border-radius: 10px; background: color-mix(in srgb, var(--tone) 45%, var(--shade)); padding: 14px; display: grid; gap: 8px; justify-items: center; text-align: center; font-weight: 700; }
+.lives .gone { background: var(--red); opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
+  .lives .gone { animation: gone .6s ease-out; }
+  @keyframes gone { from { opacity: 1; transform: none; } 30% { opacity: 1; transform: scale(1.9); } to { opacity: 0; transform: translateY(14px) scale(.3); } }
   .card { animation: open .25s cubic-bezier(.2, .8, .3, 1); }
   @keyframes open { from { transform: translate(-50%, -50%) scale(.94); opacity: 0; } }
 }

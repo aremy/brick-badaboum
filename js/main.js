@@ -134,7 +134,7 @@ function lose() {
     const again = (help) => () => { close(); start(level, { help }) }
     open('over', [h('h2', {}, t('over')), h('p', {}, left === 1 ? t('overOne') : t('overText', { n: left })), n >= 3 && h('p', { class: 'note' }, t('helpText')),
       n >= 3 && button(t('help'), again(true), 'main'), button(t('retry'), again(false), n >= 3 ? '' : 'main'), n >= 6 && level < COUNT && button(t('skip'), () => { close(); start(level + 1) }), button(t('quit'), home)])
-  }, 500)
+  }, calm.matches ? 500 : 1100) // le temps que le mur s'écroule
 }
 
 // ---- Cartes et écrans
@@ -200,7 +200,7 @@ function dial() {
   const set = (e, v) => { if (e.textContent !== v) e.textContent = v }
   set(dials.score, String(game.score)); const par = PAR[game.level - 1]
   set(dials.time, `${clock(game.time)} / ${clock(par)}`); dials.time.classList.toggle('late', game.time > par)
-  if (dials.lives.childElementCount !== game.lives) { dials.lives.replaceChildren(...[...Array(Math.max(0, game.lives))].map(() => h('i'))); dials.lives.setAttribute('aria-label', t('reserve', { n: game.lives })) }
+  if (dials.had !== game.lives) { const gone = dials.had > game.lives; dials.had = game.lives; dials.lives.replaceChildren(...[...Array(Math.max(0, game.lives))].map(() => h('i')), ...(gone ? [h('i', { class: 'gone' })] : [])); dials.lives.setAttribute('aria-label', t('reserve', { n: game.lives })) }
 }
 
 // ---- Commandes : souris directe, doigt relatif (il ne cache pas la raquette), clavier

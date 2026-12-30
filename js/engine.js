@@ -100,9 +100,9 @@ export class Game {
 
     this.moveBricks(dt)
     for (const b of this.balls) this.moveBall(b, dt)
-    const before = this.balls.length
+    const before = this.balls.length, last = this.balls[0]?.x
     this.balls = this.balls.filter((b) => b.y < H + 24)
-    if (!this.balls.length && before) return this.miss()
+    if (!this.balls.length && before) return this.miss(last)
 
     this.moveShots(dt, waiting)
     this.moveCaps(dt)
@@ -323,10 +323,10 @@ export class Game {
     this.emit('hurt', { x: f.x, y: f.y })
   }
 
-  miss() {
+  miss(x = W / 2) {
     this.lives--; this.lost++; this.combo = 0
     this.caps = []; this.foes = []; this.shots = []; this.magnet = 0
     Object.assign(this.fx, { size: 0, sizeT: 0, pace: 0, paceT: 0, power: null, powerT: 0 })
-    if (this.lives <= 0) { this.state = 'over'; this.emit('over') } else { this.serve(); this.emit('miss') }
+    if (this.lives <= 0) { this.state = 'over'; this.emit('over', { x }) } else { this.serve(); this.emit('miss', { x }) }
   }
 }

@@ -13,7 +13,7 @@ export class View {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d')
     this.sprites = new Map(); this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails = new Map()
-    this.shake = 0; this.t = 0; this.age = 0; this.lean = 0; this.drift = 0; this.streak = 0; this.scale = 1; this.paddle = PADDLES[0]; this.ball = BALLS[0]; this.shaking = true
+    this.shake = 0; this.t = 0; this.age = 0; this.lean = 0; this.drift = 0; this.streak = 0; this.fall = null; this.alarm = 0; this.born = 1; this.scale = 1; this.paddle = PADDLES[0]; this.ball = BALLS[0]; this.shaking = true
   }
   resize(px) {
     this.scale = px * Math.min(3, devicePixelRatio || 1)
@@ -21,7 +21,7 @@ export class View {
     this.sprites.clear(); this.backdrop = null
   }
   theme(world) { this.world = world; this.sprites.clear(); this.backdrop = null }
-  clear() { this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails.clear(); this.shake = 0; this.age = calm.matches ? 9 : 0; this.streak = 0; this.lastX = null }
+  clear() { this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails.clear(); this.shake = 0; this.age = calm.matches ? 9 : 0; this.streak = 0; this.lastX = null; this.fall = null; this.alarm = 0; this.born = 1 }
 
   /** Décor en lignes fines : un motif par monde, dessiné une seule fois. */
   paintBackdrop() {
@@ -89,6 +89,11 @@ export class View {
     for (const k of g.bricks) { const dx = k.x + k.w / 2 - x, dy = k.y + k.h / 2 - y, d = Math.hypot(dx, dy); if (d > 1 && d < reach) { const n = force * (1 - d / reach) / d; k.px = (k.px || 0) + dx * n; k.py = (k.py || 0) + dy * n } }
   }
 
+  lost(x) {
+    this.wave(x, H - 6, 80, RED, 10); this.wave(x, H - 6, 46, LIGHT, 5)
+    for (let i = 0; i < (calm.matches ? 4 : 16); i++) this.bits.push({ x, y: H - 8, vx: (Math.random() - 0.5) * 380, vy: -160 - Math.random() * 300, a: Math.random() * 6, va: (Math.random() - 0.5) * 14, s: 4 + Math.random() * 4, life: 0.5 + Math.random() * 0.4, col: i % 3 ? this.ball.trail : RED })
+  }
+
   react(e, game, say) {
     const k = e.b, cx = k ? k.x + k.w / 2 : e.x, cy = k ? k.y + k.h / 2 : e.y
     const on = {
@@ -102,7 +107,10 @@ export class View {
       paddle: () => { this.squash = 1; this.streak = 0 }, stick: () => { this.squash = 1; this.streak = 0 }, net: () => this.wave(cx, NET_Y, 40, GREEN, 4),
       unlock: () => { for (const b of game.bricks) if (b.type === 'l') this.wave(b.x + b.w / 2, b.y + b.h / 2, 22, undefined, 3) },
       take: () => { this.wave(game.paddle.x, PADDLE_Y + 6, 46, CAPS[e.kind].good ? GREEN : RED, 6) },
-      heal: () => this.wave(cx, cy, 24, GREEN, 3), foam: () => this.wave(cx, cy, 14, undefined, 2), miss: () => this.jolt(4),
+      heal: () => this.wave(cx, cy, 24, GREEN, 3), foam: () => this.wave(cx, cy, 14, undefined, 2), // Balle perdue : elle éclate en bas, la suivante surgit sur la raquette
+      miss: () => { this.lost(e.x); this.jolt(6); this.alarm = 1; this.born = 0; this.streak = 0 },
+      // Partie perdue : le mur s'écroule et la raquette se brise
+      over: () => { this.lost(e.x); this.jolt(13); this.alarm = 1; this.fall = 0; this.wave(e.x, H, 420, RED, 14) },
     }
     on[e.type]?.()
   }
@@ -132,10 +140,10 @@ export class View {
     if (this.shake) c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake)
 
     // Toutes les ombres d'abord, pour qu'aucune ne tombe sur une brique voisine
-    this.age += dt
+    this.age += dt; this.born = Math.min(1, this.born + dt * 3)
     const settled = this.age > 0.8, calmDown = Math.exp(-dt * 16)
-    c.globalAlpha = settled ? Math.min(1, (this.age - 0.8) * 6) : 0; if (settled) this.drawShadows(g)
-    for (const k of g.bricks) {
+    c.globalAlpha = settled ? Math.min(1, (this.age - 0.8) * 6) : 0; if (settled && this.fall === null) this.drawShadows(g)
+    if (this.fall !== null) { this.fall += dt; this.collapse(g) } else    for (const k of g.bricks) {
       // Entrée en jeu : les briques tombent en place, en vague
       const a = settled ? 1 : Math.max(0, Math.min(1, (this.age - (k.col + k.row * 1.6) * 0.016) / 0.32)), ease = 1 - (1 - a) ** 3
       if (k.px || k.py) { k.px = (k.px || 0) * calmDown; k.py = (k.py || 0) * calmDown; if (Math.abs(k.px) + Math.abs(k.py) < 0.1) k.px = k.py = 0 }
@@ -143,10 +151,11 @@ export class View {
       if (k.flash > 0) { c.globalAlpha = Math.min(0.75, k.flash * 7); c.save(); c.translate(k.x, k.y); shape(c, k, LIGHT); c.restore() }
     }
     c.globalAlpha = 1
+    if (this.alarm > 0) { this.alarm = Math.max(0, this.alarm - dt * 1.8); const a = c.createLinearGradient(0, H, 0, H - 230); a.addColorStop(0, RED); a.addColorStop(1, RED + '00'); c.globalAlpha = this.alarm ** 2 * 0.55; c.fillStyle = a; c.fillRect(0, H - 230, W, 230); c.globalAlpha = 1 }
     if (banner) this.banner(banner)
 
     if (g.net) { c.fillStyle = GREEN; c.fillRect(0, NET_Y - 1.5, W, 3) }
-    this.drawPaddle(g, dt)
+    if (this.fall === null || calm.matches) this.drawPaddle(g, dt); else this.snap(g)
 
     c.fillStyle = RED; for (const s of g.shots) { c.beginPath(); c.roundRect(s.x - 2, s.y - 8, 4, 15, 2); c.fill() }
     for (const k of g.caps) this.put(this.stamp(`cap${k.kind}`, 72, 60, 36, 24, (q) => { this.cast(q, 5, () => capsule(q, k.kind, CAPS[k.kind].good)); capsule(q, k.kind, CAPS[k.kind].good) }), k.x - 36, k.y - 24 + Math.sin(k.t * 5) * 1.5)
@@ -176,6 +185,28 @@ export class View {
     c.restore()
   }
 
+  /** Les briques lâchent rangée par rangée, celles du bas d'abord, et tombent en tournant */
+  collapse(g) {
+    const c = this.c, t = this.fall, low = Math.max(0, ...g.bricks.map((k) => k.row))
+    for (const k of g.bricks) {
+      if (calm.matches) { c.globalAlpha = Math.max(0, 1 - t * 2); this.put(this.sprite(k), k.x - 2, k.y - 2); continue }
+      const luck = Math.sin(k.x * 12.9 + k.row * 78.2), d = Math.max(0, t - (low - k.row) * 0.026 - (luck + 1) * 0.05), y = k.y + 1050 * d * d
+      if (y > H + 30) continue
+      const shiver = d ? 0 : Math.sin(t * 90 + k.x) * 1.4
+      c.globalAlpha = k.solid ? 1 : 0.25; c.save(); c.translate(k.x + k.w / 2 + shiver + luck * 60 * d, y + k.h / 2); c.rotate(luck * 2.4 * d); this.put(this.sprite(k), -k.w / 2 - 2, -k.h / 2 - 2); c.restore()
+    }
+    c.globalAlpha = 1
+  }
+  /** La raquette se casse en deux, chaque moitié bascule de son côté */
+  snap(g) {
+    const c = this.c, p = g.paddle, t = this.fall
+    for (const s of [-1, 1]) {
+      c.save(); c.translate(p.x + s * (p.w / 4 + 70 * t), PADDLE_Y + PADDLE_H / 2 - 190 * t + 620 * t * t); c.rotate(s * 3.4 * t)
+      c.beginPath(); c.moveTo(-s * p.w / 4 - 3, -20); c.lineTo(-s * p.w / 4 + 3, 0); c.lineTo(-s * p.w / 4 - 3, 20); c.lineTo(s * p.w, 20); c.lineTo(s * p.w, -20); c.closePath(); c.clip()
+      c.translate(-s * p.w / 4, -PADDLE_H / 2); this.paddle.draw(c, p.w, PADDLE_H); c.restore()
+    }
+  }
+
   /** La balle laisse une traînée effilée */
   drawBalls(g) {
     const c = this.c, r = g.radius(), pw = g.fx.power
@@ -195,6 +226,7 @@ export class View {
       c.save(); c.translate(b.x, b.y)
       if (pw) { c.beginPath(); c.arc(0, 0, r + 2.5 + Math.sin(this.t * 20), 0, TAU); c.fillStyle = tint; c.fill() }
       if (!b.stuck && !calm.matches) { const v = Math.atan2(b.vy, b.vx), z = Math.min(0.2, g.speed(b) / 3200); c.rotate(v); c.scale(1 + z, 1 - z * 0.7); c.rotate(-v) }
+      if (b.stuck && this.born < 1) { const n = this.born, z = calm.matches ? 1 : 1 + 2.7 * (n - 1) ** 3 + 1.7 * (n - 1) ** 2; c.scale(Math.max(0.01, z), Math.max(0.01, z)) }
       c.scale(r / 10, r / 10); c.rotate(b.x / 24); this.ball.draw(c); c.restore()
     }
   }
