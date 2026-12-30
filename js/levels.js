@@ -117,7 +117,7 @@ export const COUNT = LEVELS.length
 
 /** Dix mondes de dix niveaux : fond, lignes du décor, bandeau, encres des briques (par ligne, comme les gels colorés des bornes). */
 export const WORLDS = [
-  { name: ['La grille', 'The grid'], bg: '#04202c', tone: '#0d5a6e', shade: '#02141d', inks: ['#6fe9ff', '#ff5fa8', '#ffd75a', '#5dffb0', '#c79bff'], art: 'grid' },
+  { name: ['L’horizon', 'The horizon'], bg: '#04202c', tone: '#0d5a6e', shade: '#02141d', inks: ['#6fe9ff', '#ff5fa8', '#ffd75a', '#5dffb0', '#c79bff'], art: 'grid' },
   { name: ['Ça chauffe', 'Getting warm'], bg: '#2b0714', tone: '#7a1c34', shade: '#1a030b', inks: ['#ffb52e', '#ff6b4a', '#ffe9c9', '#ff5fc4', '#6fe9ff'], art: 'rays' },
   { name: ['Quincaillerie', 'Hardware'], bg: '#0a1650', tone: '#27419c', shade: '#060d33', inks: ['#7db4ff', '#ffe27a', '#ff7a6b', '#eef8ff', '#5dffd6'], art: 'circuit' },
   { name: ['Le nid', 'The nest'], bg: '#06291c', tone: '#14593c', shade: '#031a11', inks: ['#5dffb0', '#ffe27a', '#ff7ab8', '#8fe3ff', '#ffa45c'], art: 'crew' },

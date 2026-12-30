@@ -1,52 +1,41 @@
-@font-face { font-family: Tektur; src: url("../assets/tektur.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Chakra Petch"; src: url("../assets/chakra-petch-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Chakra Petch"; src: url("../assets/chakra-petch-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Saira; src: url("../assets/saira.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 /* Les couleurs --bg, --tone, --shade, --accent et --glow suivent le monde en cours (main.js). */
 :root { --light: #eef8ff; --ink: #05070f; --red: #ff3b5c; --bg: #04202c; --tone: #0d5a6e; --shade: #02141d; --accent: #6fe9ff; --glow: #6fe9ff55; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { background: var(--shade); color: var(--light); font: 500 16px/1.4 "Chakra Petch", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-h1, h2, h3 { font-family: Tektur, system-ui, sans-serif; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+body { background: var(--shade); color: var(--light); font: 500 16px/1.4 Saira, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+h1, h2, h3 { font-family: Saira, system-ui, sans-serif; font-weight: 650; line-height: 1.1; text-wrap: balance; }
 ul, ol { list-style: none; }
 canvas { display: block; }
+b { font-weight: inherit; }
 .hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-
-/* Le coin en escalier, comme sur les briques. --s est la taille d'une marche. */
-button, .card, .card::before, button::before, .gift {
-  clip-path: polygon(calc(2*var(--s)) 0, calc(100% - 2*var(--s)) 0, calc(100% - 2*var(--s)) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(2*var(--s)), 100% calc(2*var(--s)),
-    100% calc(100% - 2*var(--s)), calc(100% - var(--s)) calc(100% - 2*var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - 2*var(--s)) calc(100% - var(--s)), calc(100% - 2*var(--s)) 100%, calc(2*var(--s)) 100%,
-    calc(2*var(--s)) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - 2*var(--s)), 0 calc(100% - 2*var(--s)), 0 calc(2*var(--s)), var(--s) calc(2*var(--s)), var(--s) var(--s), calc(2*var(--s)) var(--s));
-}
 
 #app { width: calc(var(--u) * 440); height: 100%; margin: auto; display: flex; flex-direction: column; justify-content: flex-start; position: relative; touch-action: none; }
 @media (min-width: 700px) { #app { justify-content: center; } }
 #bar { height: 52px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 4px 0 12px; font-variant-numeric: tabular-nums; }
-#bar b { font: 700 17px/1 Tektur, sans-serif; white-space: nowrap; }
+#bar b { font: 700 17px/1 Saira, sans-serif; white-space: nowrap; }
 .lives { display: flex; gap: 4px; }
-.lives i { width: 9px; height: 9px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.lives i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .time { margin-left: auto; white-space: nowrap; }
 .time.late { opacity: .55; }
 .score { min-width: 3ch; text-align: right; font-weight: 700; }
 #field { position: relative; flex: none; width: calc(var(--u) * 440); height: calc(var(--u) * 640); }
 #field > canvas { width: 100%; height: 100%; }
-@media (min-width: 700px) { #field { box-shadow: 0 0 0 2px var(--tone), 0 0 60px var(--glow); } }
+@media (min-width: 700px) { #field { border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--tone), 0 20px 90px var(--glow); } }
 #app[data-screen=game]:not(.carded) #field { cursor: none; }
 
-/* Boutons : un liseré (le fond) et un cœur sombre (::before) qui s'allume */
-button { --s: 3px; --edge: var(--accent); --core: var(--shade); position: relative; isolation: isolate; font: 700 17px/1.15 "Chakra Petch", system-ui, sans-serif; color: var(--light); background: var(--edge); border: 0; min-height: 48px; padding: 10px 16px; cursor: pointer; touch-action: manipulation; }
-button::before { content: ""; position: absolute; z-index: -1; inset: 2px; background: var(--core); }
+/* Boutons : verre sombre et liseré fin ; le principal est plein */
+button { --edge: color-mix(in srgb, var(--accent) 55%, transparent); --core: color-mix(in srgb, var(--shade) 82%, transparent); font: 600 17px/1.15 Saira, system-ui, sans-serif; color: var(--light); background: var(--core); border: 1.5px solid var(--edge); border-radius: 14px; min-height: 48px; padding: 10px 16px; cursor: pointer; touch-action: manipulation; transition: background-color .15s, border-color .15s; }
 button:active:not(:disabled) { --core: var(--tone); transform: scale(.98); }
-button:focus-visible { outline: none; --edge: #fff; --core: var(--tone); }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 button:disabled { cursor: default; }
-button.main { --s: 4px; --edge: var(--light); --core: var(--accent); color: var(--ink); font: 800 19px/1.15 Tektur, sans-serif; min-height: 58px; }
-button.main:focus-visible { --core: #fff; --edge: var(--accent); }
+button.main { --edge: transparent; --core: var(--accent); color: var(--ink); font-size: 19px; font-weight: 700; min-height: 58px; border-radius: 18px; box-shadow: 0 6px 28px var(--glow); }
 button.main:active:not(:disabled) { --core: #fff; }
-@media (hover: hover) { button:hover:not(:disabled, .main) { --core: var(--tone); } button.main:hover { --core: #fff; } }
-button.pause { background: none; width: 48px; padding: 0; display: grid; place-items: center; clip-path: none; }
-button.pause::before { display: none; }
-button.pause:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
-button.pause i { width: 16px; height: 18px; border: solid var(--light); border-width: 0 5px; }
+@media (hover: hover) { button:hover:not(:disabled, .main) { --core: var(--tone); } button.main:hover { --core: color-mix(in srgb, var(--accent) 70%, #fff); } }
+button.pause { background: none; border: 0; width: 48px; padding: 0; display: grid; place-items: center; }
+button.pause:focus-visible { outline-offset: -6px; }
+button.pause i { width: 14px; height: 17px; border: solid var(--light); border-width: 0 4px; }
 
 #panel { position: absolute; inset: 0; z-index: 2; }
 #app[data-screen=game] #panel { display: none; }
@@ -66,15 +55,14 @@ button.back { min-height: 44px; padding: 8px 14px; font-size: 16px; }
 .lead { margin: 0 0 18px; max-width: 60ch; }
 .note { font-size: 14.5px; }
 
-/* Une étoile à quatre branches, en marches */
-.star { width: 20px; height: 20px; flex: none; display: inline-block; background: currentColor; opacity: .25; clip-path: polygon(40% 0, 60% 0, 60% 20%, 70% 20%, 70% 30%, 80% 30%, 80% 40%, 100% 40%, 100% 60%, 80% 60%, 80% 70%, 70% 70%, 70% 80%, 60% 80%, 60% 100%, 40% 100%, 40% 80%, 30% 80%, 30% 70%, 20% 70%, 20% 60%, 0 60%, 0 40%, 20% 40%, 20% 30%, 30% 30%, 30% 20%, 40% 20%); }
+.star { width: 20px; height: 20px; flex: none; display: inline-block; background: currentColor; opacity: .25; clip-path: polygon(50% 0, 63% 34%, 100% 37%, 71% 60%, 81% 96%, 50% 76%, 19% 96%, 29% 60%, 0 37%, 37% 34%); }
 .star.on { background: #ffd75a; opacity: 1; }
 
-.world { background: var(--bg); margin: 0 -16px; padding: 20px 16px 24px; border-top: 2px solid var(--tone); }
+.world { background: var(--bg); margin: 0 -16px; padding: 20px 16px 24px; border-top: 1px solid var(--tone); }
 .world h2 { font-size: 20px; margin-bottom: 14px; color: var(--accent); }
 .world ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px 8px; }
-.world button { width: 100%; padding: 8px 2px 7px; display: grid; gap: 5px; justify-items: center; }
-.world button b { font: 700 19px/1 Tektur, sans-serif; }
+.world button { border-radius: 12px; width: 100%; padding: 8px 2px 7px; display: grid; gap: 5px; justify-items: center; }
+.world button b { font: 700 19px/1 Saira, sans-serif; }
 .world button:disabled { --edge: var(--tone); --core: var(--bg); }
 .world button:disabled b { opacity: .6; }
 .world button:disabled .stars { visibility: hidden; }
@@ -86,7 +74,7 @@ button.back { min-height: 44px; padding: 8px 14px; font-size: 16px; }
 .tabs [aria-selected=true] { --core: var(--accent); color: var(--ink); }
 .tabs [aria-selected=false] { --edge: var(--tone); }
 .book li, .news li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
-.book li { padding: 13px 0; border-top: 2px solid var(--tone); }
+.book li { padding: 13px 0; border-top: 1px solid var(--tone); }
 .book h2, .news h3 { font-size: 18px; margin-bottom: 3px; }
 .book canvas { margin-left: -6px; }
 .book .note { margin-top: 3px; color: var(--accent); }
@@ -106,8 +94,7 @@ button.back { min-height: 44px; padding: 8px 14px; font-size: 16px; }
 button.danger { --edge: var(--red); }
 
 /* Cartes posées sur le terrain */
-.card { --s: 5px; position: absolute; isolation: isolate; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88%, 370px); max-height: 96%; overflow-y: auto; background: var(--accent); padding: 26px 24px; display: grid; gap: 14px; touch-action: pan-y; }
-.card::before { content: ""; position: absolute; z-index: -1; inset: 2px; background: var(--shade); }
+.card { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88%, 370px); max-height: 96%; overflow-y: auto; background: color-mix(in srgb, var(--shade) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 24px; padding: 26px 24px; display: grid; gap: 13px; touch-action: pan-y; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
 .card h2 { font-size: 27px; }
 .news { display: grid; gap: 16px; margin: 2px 0 6px; }
 .news canvas { margin-left: -8px; }
@@ -117,10 +104,10 @@ button.danger { --edge: var(--red); }
 .goals li.got { opacity: 1; font-weight: 700; }
 .goals .star { width: 26px; height: 26px; }
 .goals .mine { margin-left: auto; font-variant-numeric: tabular-nums; }
-.gift { --s: 3px; background: var(--tone); padding: 14px; display: grid; gap: 8px; justify-items: center; text-align: center; font-weight: 700; }
+.gift { border-radius: 14px; background: var(--tone); padding: 14px; display: grid; gap: 8px; justify-items: center; text-align: center; font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
-  .card { animation: open .22s steps(6); }
-  @keyframes open { from { transform: translate(-50%, -50%) scaleY(.04); } }
+  .card { animation: open .25s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes open { from { transform: translate(-50%, -50%) scale(.94); opacity: 0; } }
 }
 
 /* Téléphone couché */

@@ -34,6 +34,6 @@ npm test    # Node 22 ou plus récent
 
 Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, chaque envoi sur `main` lance les tests, puis publie le site s'ils passent.
 
-## Polices
+## Police
 
-[Tektur](https://fonts.google.com/specimen/Tektur) et [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
+[Saira](https://fonts.google.com/specimen/Saira), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.

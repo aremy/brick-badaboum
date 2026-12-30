@@ -17,7 +17,7 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 
 ## Décisions
 
-- **Style** : rétro-futuriste, entre Tron et Space Invaders. Fonds sombres et colorés, un décor en lignes par monde, plaques à liseré lumineux et coins en escalier, signes et intrus en petits carrés, ruban de lumière derrière la balle. Des allusions au pixel art, pas du pixel art : tout reste net et vectoriel. Ne pas reprendre les dessins de Space Invaders ni de Tron.
+- **Style** : futuriste et épuré, avec un simple souvenir de Tron et de Space Invaders. Fonds sombres et colorés, un décor de courbes fines par monde, plaques lisses à liseré lumineux, signes pleins, traînée effilée. Pas de pixels, de coins en escalier, de soleil rayé ni de grille en perspective : essayé, jugé trop rétro. Le style « jouet des années 70 » a aussi été écarté.
 - **Lueurs** : `shadowBlur` seulement dans les dessins gardés en mémoire (`sprite`, `stamp`), jamais à chaque image, sauf pour le titre avant le lancer.
 - **Effets** : raquette = permanent jusqu'au contraire, d'un niveau à l'autre et même après une balle perdue. Balle = 14 secondes. Le contraire annule d'abord.
 - **Lisibilité** : bonus et malus se distinguent par la forme, pas seulement par la couleur. Chaque brique a son signe.

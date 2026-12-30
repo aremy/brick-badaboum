@@ -271,7 +271,7 @@ function resize() {
 addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
 dressUp(); paint(save.open); resize(); demo(); show()
-Promise.all([document.fonts.load('800 20px Tektur'), document.fonts.load('500 15px "Chakra Petch"')]).finally(() => { view.sprites.clear(); requestAnimationFrame(frame) })
+Promise.all([document.fonts.load('700 20px Saira'), document.fonts.load('500 15px Saira')]).finally(() => { view.sprites.clear(); requestAnimationFrame(frame) })
 
 // Pour les essais dans un navigateur : ?essai ouvre l'accès à la partie en cours
 if (new URLSearchParams(location.search).has('essai')) window.essai = { get game() { return game }, start(...a) { dressUp(); start(...a) }, go, home, save, auto() { bot = new Bot(game, { error: 0.4 }) } }
