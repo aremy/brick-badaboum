@@ -1,0 +1,38 @@
+# Brick Badaboum
+
+Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni compilation. Le README décrit le jeu.
+
+## Où est quoi
+
+| Fichier | Rôle |
+|---|---|
+| `js/catalog.js` | Briques, bonus, malus : textes, solidité, fréquence, niveau d'arrivée (`from`) |
+| `js/levels.js` | Les 100 niveaux en caractères, les couleurs des dix mondes, les temps à battre (`PAR`) |
+| `js/engine.js` | Les règles, sans affichage ni son. Émet des événements dans `game.events` |
+| `js/bot.js` | Joueur automatique : anime l'accueil, vérifie les niveaux dans les tests |
+| `js/draw.js` | Dessin des briques, gélules, ennemis, raquettes et balles à gagner |
+| `js/render.js` | Une image de jeu : décor, ombres, effets |
+| `js/main.js` | Écrans, commandes, boucle |
+| `js/strings.js`, `store.js`, `progress.js`, `sound.js` | Textes, sauvegarde, étoiles et récompenses, sons |
+
+## Décisions
+
+- **Style** : jouet et affiche sérigraphiée des années 70. Grands aplats, une palette par monde, briques épaisses à ombre dure. Pas de néon, de dégradé ni de reflet.
+- **Effets** : raquette = permanent jusqu'au contraire, d'un niveau à l'autre et même après une balle perdue. Balle = 14 secondes. Le contraire annule d'abord.
+- **Lisibilité** : bonus et malus se distinguent par la forme, pas seulement par la couleur. Chaque brique a son signe.
+- **Équité** : rien à acheter. Un ennemi ne coûte jamais une balle. Aide gratuite après 3 échecs, passage possible après 6. Quand il reste peu de briques et que rien ne casse, un bonus utile tombe.
+- **Décoratif seulement** : aucune raquette ni balle gagnée ne change les règles.
+- **Marques** : ne pas reprendre les noms, dessins ou sons de Breakout (Atari) ou d'Arkanoid (Taito).
+
+## Règles
+
+- Tout texte existe en français et en anglais (`[fr, en]`).
+- Lancer `npm test` après toute modification : il vérifie les niveaux (forme, ordre d'arrivée des briques, rien d'inaccessible), et un joueur maladroit doit tous les finir.
+- Garder compatibles les sauvegardes existantes : ne pas renommer les clés de `store.js`, ni les `id` des raquettes et des balles.
+- Essai dans un navigateur : ouvrir `/?essai`, puis `essai.start(42)`, `essai.auto()`, `essai.game.take('fire')`.
+
+## À décider plus tard
+
+- [ ] Difficulté : à ajuster après de vraies parties. Leviers : `ballSpeed`, la part des malus dans `pick`, `PAR`.
+- [ ] Musique ? Mesure d'audience, comme les autres sites ? Éditeur de niveaux ? Jeu hors connexion ?
+- [ ] Articles en anglais et en français dans `aremy/aremy.github.io`, pour l'ajouter au menu Toys.
