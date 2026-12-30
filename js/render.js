@@ -3,7 +3,7 @@
 // préparée avant le niveau ; aucune image créée en pleine partie ; peu de particules, tracées d'un seul coup par couleur.
 import { W, H, TOP, BW, BH, PADDLE_Y, PADDLE_H, NET_Y } from './engine.js'
 import { BRICKS, CAPS, GUARDS, BALL_TIME } from './catalog.js'
-import { brick, capsule, foe, guard, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, RED, STEEL, AMBER, GREEN } from './draw.js'
+import { brick, capsule, foe, guard, eye, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, RED, STEEL, AMBER, GREEN } from './draw.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const TAU = Math.PI * 2
@@ -18,7 +18,7 @@ export class View {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d')
     this.sprites = new Map(); this.sheets = []; this.trails = new Map(); this.paddle = PADDLES[0]; this.ball = BALLS[0]
-    this.t = 0; this.lean = 0; this.scale = 1; this.shaking = true; this.clear()
+    this.t = 0; this.lean = 0; this.look = { x: 0, y: -1 }; this.scale = 1; this.shaking = true; this.clear()
   }
   resize(px) {
     this.scale = px * sharp()
@@ -159,7 +159,8 @@ export class View {
     if (B.ghost) c.globalAlpha = 0.18
     this.put(this.hull(B.w, B.flash > 0), B.x - 84, B.y - 28)
     // Le cœur vire au rouge juste avant une attaque
-    const hot = B.next < 0.5; c.beginPath(); c.arc(x, B.y + 2, hot ? 11 : 9, 0, TAU); c.fillStyle = g.locked ? STEEL : hot ? RED : LIGHT; c.fill()
+    const hot = B.next < 0.5; const [dx, dy] = this.gaze(g, x, B.y)
+    if (g.locked) { c.beginPath(); c.arc(x, B.y + 2, 10, 0, TAU); c.fillStyle = STEEL; c.fill() } else eye(c, x, B.y + 2, hot ? 13 : 11, dx, dy, hot ? RED : LIGHT)
     if (g.locked) sign(c, 'l', x, B.y + 2, 0.8, '#05080c')
     c.globalAlpha = 1
     if (B.shut) { c.fillStyle = LIGHT; c.fillRect(B.x - 80, B.y + 26, 160, 4) }
@@ -182,16 +183,20 @@ export class View {
     }
   }
 
+  /** Vers la balle la plus basse */
+  gaze(g, x, y) { let b = g.balls[0]; for (const o of g.balls) if (o.y > b.y) b = o; if (!b) return [0, 0]; const dx = b.x - x, dy = b.y - y, n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n] }
+
   drawPaddle(g, dt) {
     const c = this.c, p = g.paddle
+    { const [x, y] = this.gaze(g, p.x, PADDLE_Y), n = Math.min(1, dt * 14); this.look.x += (x - this.look.x) * n; this.look.y += (y - this.look.y) * n }
     this.squash = Math.max(0, this.squash - dt * 8)
     if (dt && this.lastX !== null) this.lean += (Math.max(-1, Math.min(1, (p.x - this.lastX) / dt / 1800)) * 0.08 - this.lean) * Math.min(1, dt * 20)
     this.lastX = p.x
     c.save(); c.translate(p.x + (p.stun > 0 ? Math.round(Math.sin(this.t * 60)) * 3 : 0), PADDLE_Y + this.squash * 4)
-    if (!calm.matches) { c.translate(0, PADDLE_H / 2); c.rotate(this.lean); c.translate(0, -PADDLE_H / 2) } // elle penche dans son élan
+    if (!calm.matches) { c.translate(0, PADDLE_H / 2); c.rotate(this.lean); c.scale(1 + this.squash * 0.07, 1 - this.squash * 0.28); c.translate(0, -PADDLE_H / 2) } // elle s'écrase au rebond, et penche dans son élan
     c.fillStyle = LIGHT; if (g.kit.gun) for (const x of g.kit.gun === 2 ? [-p.w / 2 + 7, p.w / 2 - 7] : [0]) c.fillRect(x - 1.5, -8, 3, 9)
     if (p.stun > 0) c.globalAlpha = 0.45
-    this.paddle.draw(c, p.w, PADDLE_H, this.world.inks[0]); c.globalAlpha = 1
+    this.paddle.draw(c, p.w, PADDLE_H, this.world.inks[0], this.look.x, this.look.y); c.globalAlpha = 1
     if (g.magnet) { c.fillStyle = RED; for (const s of [-1, 1]) c.fillRect(s * p.w / 2 - 3, -4, 6, PADDLE_H + 4) }
     c.restore()
   }
@@ -281,7 +286,6 @@ export class View {
   drawStatus(g) {
     const c = this.c, k = g.kit, f = g.fx, list = []
     if (k.width) list.push([k.width > 0 ? 'wide' : 'narrow', null, Math.abs(k.width)])
-    if (k.speed) list.push([k.speed > 0 ? 'swift' : 'heavy'])
     if (k.gun) list.push([k.gun > 1 ? 'gun2' : 'gun'])
     if (g.magnet) list.push(['magnet', null, g.magnet])
     if (f.size) list.push([f.size > 0 ? 'big' : 'small', f.sizeT])

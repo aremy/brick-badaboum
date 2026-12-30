@@ -14,7 +14,7 @@ const GUN_EDGE = 10 // distance minimale entre le canon central et le mur
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 /** Équipement de la raquette : remis à neuf à chaque niveau. */
-export const freshKit = () => ({ width: 0, speed: 0, gun: 0 })
+export const freshKit = () => ({ width: 0, gun: 0 })
 
 /** Descente à faire pour que chaque étage entre en entier : le premier est déjà là, une rangée vide les sépare. */
 export const drops = (level) => { let n = 0; return floorsOf(level).map((f, i) => (i ? n += (f.length + 1) * BH : 0)) }
@@ -31,7 +31,7 @@ export const ballSpeed = (level) => 400 + 40 * Math.min(1, (level - 1) / 5) + 80
 
 export class Game {
   constructor({ level = 1, lives = 3, rng = Math.random, bricks = null, help = false }) {
-    Object.assign(this, { level, rng, lives, kit: freshKit(), typed: false })
+    Object.assign(this, { level, rng, lives, kit: freshKit() })
     this.drops = bricks ? [0] : drops(level); this.floor = 1; this.sunk = 0
     this.floors = bricks ? 1 : floorCount(level); this.guard = !bricks && guarded(level); this.boss = null; this.W = W; this.size = { BW, BH, TOP }
     this.bricks = (bricks || levelBricks(level)).map((b) => this.dress({ ...b }, b.type))
@@ -94,8 +94,8 @@ export class Game {
     p.w += (WIDTHS[this.kit.width + 2] - p.w) * Math.min(1, dt * 14)
     if (p.stun > 0) p.stun -= dt
     else {
-      // À la souris et au doigt, la raquette colle au geste ; seule la raquette lourde traîne. Le clavier a ses vitesses dans main.js.
-      const max = (this.kit.speed < 0 ? 520 : 9000) * dt
+      // À la souris et au doigt, la raquette colle au geste. Le clavier a sa vitesse dans main.js.
+      const max = 9000 * dt
       p.x += clamp(p.target - p.x, -max, max)
     }
     // Avec un seul canon, au centre, la raquette dépasse du terrain pour viser les briques du bord.
@@ -254,12 +254,12 @@ export class Game {
   // ---- Bonus et malus
   /** Tire une capsule qui a du sens ici : selon l'équipement, les briques à l'écran et le niveau. */
   pick(good) {
-    const { width, speed, gun } = this.kit, fx = this.fx
+    const { width, gun } = this.kit, fx = this.fx
     const near = this.bricks.filter((k) => k.type !== '#' && seen(k)), part = (f) => near.filter(f).length / (near.length || 1)
     const tough = part((k) => k.hp > 1), helmets = part((k) => k.type === 'h'), prey = part((k) => 'bn'.includes(k.type)) > 0 || this.foes.some((f) => !f.armor), few = this.left < 5 && !this.boss
     const useless = {
       fire: few, zap: few || !!this.boss, foam: few,
-      wide: width >= 2, narrow: width <= -2, swift: speed >= (this.typed ? 1 : 0), /* au doigt et à la souris, elle ne sert qu'à annuler la raquette lourde */ heavy: speed <= -1, gun: gun >= 1 || helmets > 0.6, gun2: gun !== 1 || helmets > 0.6, disarm: gun === 0,
+      wide: width >= 2, narrow: width <= -2, gun: gun >= 1 || helmets > 0.6, gun2: gun !== 1 || helmets > 0.6, disarm: gun === 0,
       solo: this.balls.length < 2, multi: this.balls.length > 6, net: this.net > 0, magnet: this.magnet > 0, life: this.lives >= 5,
       big: fx.size > 0, small: fx.size < 0, slow: fx.pace < 0, quick: fx.pace > 0,
     }
@@ -290,7 +290,6 @@ export class Game {
     const power = (v, against) => { const off = against.includes(fx.power); fx.power = off ? null : v; fx.powerT = off ? 0 : BALL_TIME }
     const act = {
       wide: () => { k.width = Math.min(2, k.width + 1) }, narrow: () => { k.width = Math.max(-2, k.width - 1) },
-      swift: () => { k.speed = Math.min(1, k.speed + 1) }, heavy: () => { k.speed = Math.max(-1, k.speed - 1) },
       gun: () => { k.gun = Math.max(1, k.gun) }, gun2: () => { k.gun = 2 }, disarm: () => { k.gun = Math.max(0, k.gun - 1) },
       big: () => shift('size', 1), small: () => shift('size', -1), quick: () => shift('pace', 1), slow: () => shift('pace', -1),
       fire: () => power('fire', ['foam']), zap: () => power('zap', ['foam']), foam: () => power('foam', ['fire', 'zap']),

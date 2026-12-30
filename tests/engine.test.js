@@ -50,17 +50,15 @@ test('bombes et intrus : un choc rétrécit, un tir n’arrête que les non blin
   for (const type of 'nN') { const n = make([[type, 5, 0], ['1', 0, 0]]); n.damage(n.bricks[0], 1); run(n, 6); assert.equal(n.foes.length, 0, 'il finit par sortir ou toucher') }
 })
 
-test('la raquette suit un geste vif sans traîner, sauf quand elle est lourde', () => {
-  for (const speed of [-1, 0, 1]) {
-    const g = make([['1', 0, 0]]); g.kit.speed = speed; let late = 0
-    for (let i = 0; i <= 8; i++) { g.paddle.target = 60 + i * 40; g.step(1 / 60); if (i > 2) late = Math.max(late, Math.abs(g.paddle.target - g.paddle.x)) }
-    assert.ok(speed < 0 ? late > 100 : late < 1, `${speed} ${late}`)
-  }
+test('la raquette suit un geste vif sans traîner', () => {
+  const g = make([['1', 0, 0]]); let late = 0
+  for (let i = 0; i <= 8; i++) { g.paddle.target = 60 + i * 40; g.step(1 / 60); if (i > 2) late = Math.max(late, Math.abs(g.paddle.target - g.paddle.x)) }
+  assert.ok(late < 1, `${late}`)
 })
 
 test('en mode tir, toutes les colonnes sont à portée, bords compris', () => {
   for (const gun of [1, 2]) for (const width of [-2, 0, 2]) for (const side of [0, W]) {
-    const g = make([['1', 0, 0], ['1', 10, 0], ['1', 5, 0]]); g.kit = { width, speed: 0, gun }; g.balls[0].stuck = true
+    const g = make([['1', 0, 0], ['1', 10, 0], ['1', 5, 0]]); g.kit = { width, gun }; g.balls[0].stuck = true
     g.paddle.target = side; run(g, 1); g.shots = []; g.launch(); g.balls[0].y = 300; g.balls[0].vx = 0; g.balls[0].vy = 0.0001
     run(g, 0.7); assert.ok(g.shots.some((s) => side ? s.x > W - 40 && s.x < W : s.x > 0 && s.x < 40), `${gun} ${width} ${side}`)
     g.kit.gun = 0; run(g, 0.5); assert.ok(g.paddle.x >= g.paddle.w / 2 - 0.01 && g.paddle.x <= W - g.paddle.w / 2 + 0.01, 'sans canon, elle revient entière')
@@ -68,8 +66,8 @@ test('en mode tir, toutes les colonnes sont à portée, bords compris', () => {
 })
 
 test('un bonus tiré est toujours utile', () => {
-  let i = 0; const g = make([['1', 0, 0]], { rng: () => (i = (i + 0.137) % 1) }); g.kit = { width: 2, speed: 1, gun: 2 }
-  for (let n = 0; n < 200; n++) { const k = g.pick(true); assert.ok(CAPS[k].good && !['wide', 'swift', 'gun', 'gun2'].includes(k), k) }
+  let i = 0; const g = make([['1', 0, 0]], { rng: () => (i = (i + 0.137) % 1) }); g.kit = { width: 2, gun: 2 }
+  for (let n = 0; n < 200; n++) { const k = g.pick(true); assert.ok(CAPS[k].good && !['wide', 'gun', 'gun2'].includes(k), k) }
 })
 
 test('le tirage suit le niveau en cours', () => {
@@ -77,7 +75,7 @@ test('le tirage suit le niveau en cours', () => {
   const early = new Game({ level: 3, rng }); for (const k of all(early)) assert.ok(CAPS[k].from <= 3, k)
   assert.ok(!all(make([['h', 0, 0], ['h', 1, 0], ['h', 2, 0]], { rng })).has('gun'), 'un tir rebondit sur les casques')
   assert.ok(!all(make([['1', 0, 0]], { rng })).has('fire'), 'pas de feu pour une seule brique')
-  const g = make([...Array(8)].map((_, c) => ['1', c, 0]), { rng }); assert.ok(!all(g).has('swift'), 'raquette vive : inutile au doigt'); g.typed = true; assert.ok(all(g).has('swift'))
+  const g = make([...Array(8)].map((_, c) => ['1', c, 0]), { rng });
   g.drop(100, 100, 'fire'); assert.ok(!all(g).has('fire'), 'jamais deux fois la même à l’écran')
 })
 

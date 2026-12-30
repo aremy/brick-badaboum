@@ -14,9 +14,10 @@ function tone(f, d, { type = 'triangle', v = 0.4, to = f, at = 0 } = {}) {
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d)
 }
 let hiss
-function noise(d, f, v = 0.5) {
-  const t = ctx.currentTime, s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), g = ctx.createGain()
-  s.buffer = hiss; l.type = 'lowpass'; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(80, t + d)
+/** Souffle filtré. `crisp` : on ne garde que l'aigu, pour des éclats de verre. */
+function noise(d, f, v = 0.5, { crisp = false, at = 0 } = {}) {
+  const t = ctx.currentTime + at, s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), g = ctx.createGain()
+  s.buffer = hiss; l.type = crisp ? 'highpass' : 'lowpass'; l.frequency.setValueAtTime(f, t); if (!crisp) l.frequency.exponentialRampToValueAtTime(80, t + d)
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(l); l.connect(g); g.connect(out); s.start(t); s.stop(t + d)
 }
 const SCALE = [0, 2, 4, 7, 9]
@@ -24,8 +25,14 @@ const note = (n) => 262 * 2 ** ((SCALE[n % 5] + 12 * Math.floor(n / 5)) / 12)
 const arp = (l, gap, o) => l.forEach((n, i) => tone(note(n), 0.18, { ...o, at: i * gap }))
 const SOUNDS = {
   move: () => tone(520, 0.04, { type: 'square', v: 0.05, to: 700 }),
-  break: (e) => { tone(note(Math.min(14, e.combo)), 0.14, { v: 0.32 }); tone(190, 0.09, { type: 'sine', v: 0.6, to: 55 }); noise(0.07, 7000, 0.26) }, // la gamme monte avec la série
-  hit: () => { tone(240, 0.06, { type: 'square', v: 0.12, to: 120 }); noise(0.04, 5000, 0.16) }, clank: () => { tone(1250, 0.07, { type: 'square', v: 0.07 }); tone(1870, 0.09, { v: 0.12 }) },
+  // Cassée : un éclat brillant, un grave qui claque, trois notes qui montent, plus haut à chaque brique de la série
+  break: (e) => {
+    const n = note(Math.min(12, e.combo || 0))
+    tone(240, 0.13, { type: 'sine', v: 0.9, to: 42 }); noise(0.1, 3200, 0.55, { crisp: true }); noise(0.16, 5200, 0.28, { crisp: true, at: 0.05 })
+    tone(n, 0.12, { type: 'square', v: 0.13 }); tone(n * 1.5, 0.16, { v: 0.3, at: 0.035 }); tone(n * 2, 0.26, { v: 0.3, at: 0.07 })
+  },
+  // Pas cassée : un toc sourd, court, sans note
+  hit: () => { tone(135, 0.055, { type: 'sine', v: 0.55, to: 80 }); noise(0.03, 700, 0.4) }, clank: () => { tone(1250, 0.07, { type: 'square', v: 0.07 }); tone(1870, 0.09, { v: 0.12 }) },
   wall: () => tone(170, 0.05, { v: 0.16 }), paddle: () => tone(150, 0.1, { v: 0.5, to: 95 }), stick: () => tone(120, 0.12, { v: 0.4, to: 240 }), launch: () => tone(180, 0.14, { v: 0.35, to: 520 }),
   boom: () => { noise(0.05, 9000, 0.7); noise(0.55, 1800, 0.9); tone(130, 0.5, { type: 'sine', v: 1, to: 28 }) }, zap: () => tone(1700, 0.12, { type: 'sawtooth', v: 0.1, to: 240 }), shoot: () => tone(900, 0.07, { type: 'square', v: 0.05, to: 300 }),
   good: () => arp([5, 7, 9], 0.06, { v: 0.3 }), bad: () => { tone(230, 0.16, { type: 'sawtooth', v: 0.14 }); tone(160, 0.26, { type: 'sawtooth', v: 0.14, at: 0.12 }) },

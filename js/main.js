@@ -3,7 +3,7 @@ import { Bot } from './bot.js'
 import { View, sharp } from './render.js'
 import { BRICKS, CAPS, GUARDS } from './catalog.js'
 import { COUNT, PAR, floorCount, guarded, WORLDS, worldOf } from './levels.js'
-import { brick, capsule, guard, PADDLES, BALLS } from './draw.js'
+import { brick, capsule, guard, foe, eye, PADDLES, BALLS } from './draw.js'
 import { paintFrame, SIDE, TOP_BAR, FOOT } from './frame.js'
 import { S } from './strings.js'
 import { save, keep, erase } from './store.js'
@@ -39,12 +39,14 @@ function picture(w, hh, paint, zoom = 1) {
   c.scale(r, r); paint(c); return e
 }
 const brickPic = (type, ink = world().inks[0], zoom = 1.5) => picture(52, 33, (c) => { c.translate(6, 6); const def = BRICKS[type]; brick(c, { type, hp: def.hp, max: def.hp, w: 40, h: 21 }, ink) }, zoom)
+/** La brique, et ce qui en sort */
+const nestPic = (type) => picture(52, 50, (c) => { c.save(); c.translate(6, 1); brick(c, { type, hp: 1, max: 1, w: 40, h: 21 }, world().inks[0]); c.restore(); c.translate(26, 37); c.scale(0.8, 0.8); foe(c, { kind: 'bB'.includes(type) ? 'bomb' : 'hornet', armor: 'BN'.includes(type) }) }, 1.7)
 const capPic = (kind, zoom = 1.5) => picture(52, 34, (c) => { c.translate(26, 17); capsule(c, kind, CAPS[kind].good) }, zoom)
-const guardPic = (w, zoom = 0.52) => picture(168, 56, (c) => { c.translate(84, 28); guard(c, w, WORLDS[w].inks[0]); c.beginPath(); c.arc(0, 2, 9, 0, 7); c.fillStyle = '#f1f4f7'; c.fill() }, zoom)
+const guardPic = (w, zoom = 0.52) => picture(168, 56, (c) => { c.translate(84, 28); guard(c, w, WORLDS[w].inks[0]); eye(c, 0, 2, 11, 0, 0.6) }, zoom)
 const starPic = (on) => { const e = h('span', { class: on ? 'star on' : 'star', 'aria-hidden': 'true' }); return e }
 
 // ---- État
-let game = null, bot = null, screen = 'home', card = null, tempo = 1, keys = new Set(), touch = null, typed = false
+let game = null, bot = null, screen = 'home', card = null, tempo = 1, keys = new Set(), touch = null
 let offer = null, stale = false // proposition d'installation du navigateur ; nouvelle version prête
 let look = 1 // niveau dont on montre les couleurs
 const world = () => worldOf(look)
@@ -82,7 +84,7 @@ function demo() {
 /** Chaque niveau repart de zéro : trois balles, raquette nue */
 function start(level, { help = false } = {}) {
   paint(level); view.clear()
-  game = new Game({ level, help }); game.typed = typed; view.prepare(game.bricks, guarded(level) ? level / 10 - 1 : -1); bot = null; screen = 'game'; tempo = 1; keys.clear()
+  game = new Game({ level, help }); view.prepare(game.bricks, guarded(level) ? level / 10 - 1 : -1); bot = null; screen = 'game'; tempo = 1; keys.clear()
   keep()
   show()
   const types = [...new Set(levelBricks(level).map((b) => b.type))].filter((x) => x !== '1' && (BRICKS[x].from === level || !save.seen.includes(x)))
@@ -171,7 +173,7 @@ const backItem = () => item(t('back'), home, 'back')
 /** Titre entre deux flèches */
 const pager = (label, turn) => h('div', { class: 'pager' }, button(h('i'), () => { turn(-1); show('.prev') }, 'prev', { 'aria-label': t('prev') }), h('h2', {}, label), button(h('i'), () => { turn(1); show('.next') }, 'next', { 'aria-label': t('after') }))
 const tabs = (names, now, pick) => h('div', { class: 'tabs', role: 'tablist' }, names.map(([k, label]) => button(label, () => { pick(k); at.page = 0; show('[aria-selected=true]') }, 'tab', { role: 'tab', 'aria-selected': String(k === now) })))
-const paged = (list, size) => { const n = Math.ceil(list.length / size); at.page = (at.page + n) % n; return [list.slice(at.page * size, (at.page + 1) * size), n > 1 && pager(`${at.page + 1} / ${n}`, (d) => { at.page += d })] }
+const paged = (list, size) => { const n = Math.max(1, Math.ceil(list.length / size)); at.page = (at.page + n) % n; return [list.slice(at.page * size, (at.page + 1) * size), n > 1 && pager(`${at.page + 1} / ${n}`, (d) => { at.page += d })] }
 
 /** Aperçu d'un niveau : son mur, son record */
 function glimpse(n) {
@@ -196,9 +198,9 @@ const SCREENS = {
     })), view, backItem()]
   },
   book: () => {
-    const all = at.tab === 'bricks' ? Object.entries(BRICKS).map(([x, d]) => [() => brickPic(x, undefined, 1.7), d]) : at.tab === 'guards' ? GUARDS.map((d, w) => [() => guardPic(w), { ...d, from: w * 10 + 10 }]) : Object.entries(CAPS).filter(([, c]) => c.good === (at.tab === 'good')).map(([x, d]) => [() => capPic(x, 1.7), d])
-    const [list, turn] = paged(all.sort((a, b) => a[1].from - b[1].from), 4)
-    return [tabs(['bricks', 'good', 'bad', 'guards'].map((k) => [k, t(k)]), at.tab, (k) => { at.tab = k }), h('p', { class: 'lead' }, t({ bricks: 'brickText', good: 'goodText', bad: 'badText', guards: 'guardText' }[at.tab])),
+    const all = at.tab === 'bricks' ? Object.entries(BRICKS).map(([x, d]) => [() => ('bBnN'.includes(x) ? nestPic(x) : brickPic(x, undefined, 1.7)), d, x === '1' || save.seen.includes(x) || d.from < save.open]) : at.tab === 'guards' ? GUARDS.map((d, w) => [() => guardPic(w), { ...d, from: w * 10 + 10 }, save.seen.includes(`guard${w}`)]) : Object.entries(CAPS).filter(([, c]) => c.good === (at.tab === 'good')).map(([x, d]) => [() => capPic(x, 1.7), d, save.seen.includes(x)])
+    const known = all.filter((x) => x[2]), [list, turn] = paged(known.sort((a, b) => a[1].from - b[1].from), 4) // rien ne se dévoile avant la rencontre
+    return [tabs(['bricks', 'good', 'bad', 'guards'].map((k) => [k, t(k)]), at.tab, (k) => { at.tab = k }), h('p', { class: 'lead' }, t({ bricks: 'brickText', good: 'goodText', bad: 'badText', guards: 'guardText' }[at.tab])), h('p', { class: 'found' }, t('found', { n: known.length, m: all.length })), !known.length && h('p', { class: 'lead' }, t('unknown')),
       h('ul', { class: 'book' }, list.map(([pic, d]) => h('li', {}, pic(), h('div', {}, h('h3', {}, tr(d.name)), h('p', {}, tr(d.text)), h('p', { class: 'note' }, t(at.tab === 'guards' ? 'level' : 'from', { n: d.from })))))), turn, backItem()]
   },
   styles: () => {
@@ -297,7 +299,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 function steer() {
   const d = (keys.has('ArrowRight') || keys.has('d')) - (keys.has('ArrowLeft') || keys.has('q') || keys.has('a'))
   const p = game.paddle
-  if (d) { steer.on = typed = game.typed = true; p.target = p.x + d * [4, 7.5, 11][game.kit.speed + 1] * steer.f } else if (steer.on) { steer.on = false; p.target = p.x }
+  if (d) { steer.on = true; p.target = p.x + d * 7.5 * steer.f } else if (steer.on) { steer.on = false; p.target = p.x }
 }
 
 // ---- Boucle
