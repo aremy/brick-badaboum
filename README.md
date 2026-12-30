@@ -7,8 +7,9 @@ Un casse-brique de 100 niveaux, sur téléphone et ordinateur, en français et e
 ## Le jeu
 
 - **100 niveaux** dessinés à la main, en dix mondes. La balle accélère doucement et une nouvelle brique arrive régulièrement, avec une courte explication.
+- **Un mur qui grandit** : dès le niveau 11, il dépasse de l'écran et descend à mesure qu'on le vide. Deux étages d'abord, quatre à la fin.
 - **18 briques** : solides, explosives, mobiles, fantômes, casquées, à cadenas… Chacune se reconnaît à son signe, sauf la brique mystère.
-- **12 bonus et 7 malus**. Un effet sur la raquette reste jusqu'à son contraire ; un effet sur la balle dure 14 secondes.
+- **12 bonus et 7 malus**. Un effet sur la raquette reste jusqu'à son contraire ; un effet sur la balle dure 14 secondes. Le tirage dépend des briques en jeu, et chaque niveau repart à neuf.
 - **Bombes et intrus** : un tir les arrête, sauf s'ils sont blindés. Un choc rétrécit la raquette d'un cran, il ne coûte jamais une balle.
 - **Trois étoiles par niveau** : le finir, ne perdre aucune balle, battre le temps. Elles débloquent des raquettes et des balles, purement décoratives.
 - **Coup de pouce gratuit** après trois échecs ; après six, on peut passer au niveau suivant.

@@ -7,6 +7,7 @@ export const S = {
   streak: ['d’affilée !', 'in a row!'], newBrick: ['Nouvelle brique', 'New brick'], newBricks: ['Nouvelles briques', 'New bricks'], firstGood: ['Nouveau bonus', 'New bonus'], firstBad: ['Aïe, un malus', 'Ouch, a penalty'],
   start: ['C’est parti', 'Let’s go'], goOn: ['Continuer', 'Continue'], quit: ['Quitter le niveau', 'Leave level'], restart: ['Recommencer le niveau', 'Restart level'],
   lasts: ['Dure 14 secondes, ou jusqu’à son contraire : {o}.', 'Lasts 14 seconds, or until its opposite: {o}.'], stays: ['Reste jusqu’à son contraire : {o}.', 'Stays until its opposite: {o}.'],
+  floor: ['Étage', 'Floor'], floors: ['{n} étages', '{n} floors'], tall: ['Le mur grandit', 'The wall grows'], tallText: ['Il continue au-dessus de l’écran et descend quand vous l’éclaircissez.', 'It goes on above the screen, and comes down as you thin it out.'],
   won: ['Badaboum !', 'Badaboum!'], next: ['Niveau suivant', 'Next level'], starDone: ['Niveau terminé', 'Level cleared'], starSafe: ['Aucune balle perdue', 'No ball lost'], starTime: ['En moins de {t}', 'Under {t}'],
   gained: ['Nouveau au vestiaire : {n}', 'New in the wardrobe: {n}'], score: ['Score : {n}', 'Score: {n}'], best: ['Record : {n}', 'Best: {n}'],
   over: ['Plus de balle', 'Out of balls'], overText: ['Il restait {n} briques. Vos étoiles sont gardées.', '{n} bricks were left. Your stars are safe.'], overOne: ['Il restait une seule brique. Vos étoiles sont gardées.', 'Only one brick was left. Your stars are safe.'], retry: ['Réessayer', 'Try again'],

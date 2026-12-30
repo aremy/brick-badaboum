@@ -1,8 +1,8 @@
-import { Game, W, H, freshKit, levelBricks } from './engine.js'
+import { Game, W, H, levelBricks } from './engine.js'
 import { Bot } from './bot.js'
 import { View, sharp } from './render.js'
 import { BRICKS, CAPS } from './catalog.js'
-import { COUNT, PAR, WORLDS, worldOf } from './levels.js'
+import { COUNT, PAR, floorCount, WORLDS, worldOf } from './levels.js'
 import { brick, capsule, PADDLES, BALLS } from './draw.js'
 import { paintFrame, SIDE, TOP_BAR, FOOT } from './frame.js'
 import { S } from './strings.js'
@@ -43,7 +43,7 @@ const capPic = (kind, zoom = 1.5) => picture(52, 34, (c) => { c.translate(26, 17
 const starPic = (on) => { const e = h('span', { class: on ? 'star on' : 'star', 'aria-hidden': 'true' }); return e }
 
 // ---- État
-let game = null, bot = null, screen = 'home', card = null, tempo = 1, keys = new Set(), touch = null, kitAtStart = null
+let game = null, bot = null, screen = 'home', card = null, tempo = 1, keys = new Set(), touch = null, typed = false
 let offer = null, stale = false // proposition d'installation du navigateur ; nouvelle version prête
 let look = 1 // niveau dont on montre les couleurs
 const world = () => worldOf(look)
@@ -78,17 +78,18 @@ function demo() {
 }
 
 // ---- Partie
-function start(level, { kit = freshKit(), lives = 3, help = false } = {}) {
-  paint(level); view.clear(); kitAtStart = { ...kit }
-  game = new Game({ level, kit, lives, help }); view.prepare(game.bricks); bot = null; screen = 'game'; tempo = 1; keys.clear()
-  if (level === save.open) save.run = { level, kit: kitAtStart, lives: game.lives }
+/** Chaque niveau repart de zéro : trois balles, raquette nue */
+function start(level, { help = false } = {}) {
+  paint(level); view.clear()
+  game = new Game({ level, help }); game.typed = typed; view.prepare(game.bricks); bot = null; screen = 'game'; tempo = 1; keys.clear()
   keep()
   show()
   const types = [...new Set(levelBricks(level).map((b) => b.type))].filter((x) => x !== '1' && (BRICKS[x].from === level || !save.seen.includes(x)))
     .sort((a, b) => BRICKS[b].from - BRICKS[a].from).slice(0, 2)
-  if (types.length) {
-    open('intro', [h('h2', {}, t(types.length > 1 ? 'newBricks' : 'newBrick')), h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 1.9), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), item(t('start'), close, 'main')])
-    save.seen.push(...types.filter((x) => !save.seen.includes(x))); keep()
+  const tall = floorCount(level) > 1 && !save.seen.includes('tall')
+  if (types.length || tall) {
+    open('intro', [h('h2', {}, t(tall ? 'tall' : types.length > 1 ? 'newBricks' : 'newBrick')), tall && h('p', {}, t('tallText')), types.length > 0 && h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 1.9), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), item(t('start'), close, 'main')])
+    save.seen.push(...types.filter((x) => !save.seen.includes(x)), ...(tall ? ['tall'] : [])); keep()
   }
 }
 function effectNote(kind) { const c = CAPS[kind]; return c.opp && !['multi', 'solo'].includes(kind) ? h('p', { class: 'note' }, t(c.ball ? 'lasts' : 'stays', { o: tr(CAPS[c.opp].name).toLowerCase() })) : null }
@@ -103,7 +104,7 @@ function firstTime(kind) {
 const soundLabel = () => `${t('sound')}${L ? '' : ' '}: ${t(save.sound ? 'on' : 'off')}`
 function pause() {
   if (!playing() || card || game.state !== 'play') return
-  open('pause', [h('h2', {}, t('pause')), !matchMedia('(pointer: coarse)').matches && h('p', { class: 'note' }, t('keys')), item(t('goOn'), close, 'main'), item(t('restart'), () => { close(); start(game.level, { kit: kitAtStart }) }), item(soundLabel(), (e) => { toggle('sound'); e.target.textContent = soundLabel() }), item(t('quit'), home)])
+  open('pause', [h('h2', {}, t('pause')), !matchMedia('(pointer: coarse)').matches && h('p', { class: 'note' }, t('keys')), item(t('goOn'), close, 'main'), item(t('restart'), () => { close(); start(game.level) }), item(soundLabel(), (e) => { toggle('sound'); e.target.textContent = soundLabel() }), item(t('quit'), home)])
 }
 
 function win() {
@@ -112,8 +113,6 @@ function win() {
   save.stars[level] = (save.stars[level] || 0) | bits
   const record = Math.max(save.best[level] || 0, game.score); save.best[level] = record
   save.open = Math.max(save.open, Math.min(COUNT, level + 1)); save.fails[level] = 0
-  const kit = { ...game.kit }, lives = game.lives
-  if (level + 1 === save.open) save.run = { level: level + 1, kit, lives: Math.max(3, lives) }
   const fresh = wardrobe(save).filter((x) => !before.includes(x)).map((x) => { const [k, id] = x.split(':'); return { k, item: (k === 'paddle' ? PADDLES : BALLS).find((i) => i.id === id) } })
   keep()
   const goals = [['starDone', 1], ['starSafe', 2], ['starTime', 4]]
@@ -124,14 +123,13 @@ function win() {
       h('ul', { class: 'goals' }, goals.map(([k, b]) => h('li', { class: bits & b ? 'got' : '' }, starPic(bits & b), t(k, { t: clock(PAR[level - 1]) }), k === 'starTime' && h('span', { class: 'mine' }, clock(game.time))))),
       h('p', { class: 'note' }, `${t('score', { n: game.score })}, ${t('best', { n: record }).toLowerCase()}`),
       fresh.map(({ k, item }) => h('div', { class: 'gift' }, stylePic(k, item), h('p', {}, t('gained', { n: tr(item.name) })))),
-      level < COUNT ? item(t('next'), () => { close(); start(level + 1, { kit, lives }) }, 'main') : item(t('levels'), () => go('levels'), 'main'),
-      item(t('restart'), () => { close(); start(level, { kit: kitAtStart }) }), fresh.length > 0 && item(t('styles'), () => go('styles')),
+      level < COUNT ? item(t('next'), () => { close(); start(level + 1) }, 'main') : item(t('levels'), () => go('levels'), 'main'),
+      item(t('restart'), () => { close(); start(level) }), fresh.length > 0 && item(t('styles'), () => go('styles')),
     ])
   }, 480)
 }
 function lose() {
   const { level, left } = game, n = save.fails[level] = (save.fails[level] || 0) + 1
-  if (level === save.open) save.run = null
   if (n >= 6) save.open = Math.max(save.open, Math.min(COUNT, level + 1))
   keep()
   setTimeout(() => {
@@ -150,7 +148,6 @@ function open(kind, kids) {
 }
 function close() { card = null; field.querySelector('.card')?.remove(); app.classList.remove('carded'); tempo = 0.5; document.activeElement?.blur?.() } // reprise en douceur
 /** Où reprendre : le dernier niveau ouvert, avec l'équipement gardé */
-const resumeAt = () => (save.run?.level === save.open ? save.run : { level: save.open })
 function home() { if (stale) return location.reload(); close(); paint(save.open); demo(); go('home') }
 function go(name) {
   if (card) close()
@@ -169,15 +166,15 @@ const paged = (list, size) => { const n = Math.ceil(list.length / size); at.page
 
 /** Aperçu d'un niveau : son mur, son record */
 function glimpse(n) {
-  const wall = levelBricks(n), inks = worldOf(n).inks, low = Math.max(...wall.map((b) => b.y + b.h))
-  return [picture(W, low + 6, (c) => { for (const b of wall) { c.save(); c.translate(b.x, b.y); brick(c, { type: b.type, hp: BRICKS[b.type].hp, max: BRICKS[b.type].hp, w: b.w, h: b.h }, inks[b.row % inks.length]); c.restore() } }, Math.min(0.62, 195 / low)),
-    h('p', { class: 'facts' }, [starPic(save.stars[n] & 4), t('starTime', { t: clock(PAR[n - 1]) }), save.best[n] ? h('span', {}, t('best', { n: save.best[n] })) : ''])]
+  const wall = levelBricks(n), inks = worldOf(n).inks, top = Math.min(40, ...wall.map((b) => b.y)) - 40, low = Math.max(...wall.map((b) => b.y + b.h)) - top, tall = floorCount(n)
+  return [picture(W, low + 6, (c) => { for (const b of wall) { c.save(); c.translate(b.x, b.y - top); brick(c, { type: b.type, hp: BRICKS[b.type].hp, max: BRICKS[b.type].hp, w: b.w, h: b.h }, inks[b.row % inks.length]); c.restore() } }, Math.min(0.62, 195 / low)),
+    h('p', { class: 'facts' }, [starPic(save.stars[n] & 4), t('starTime', { t: clock(PAR[n - 1]) }), tall > 1 ? h('span', {}, t('floors', { n: tall })) : '', save.best[n] ? h('span', {}, t('best', { n: save.best[n] })) : ''])]
 }
 
 const SCREENS = {
   home: () => {
-    const { level, kit, lives } = resumeAt(), fresh = level === 1 && !save.stars[1]
-    return [h('h1', { class: 'hidden' }, 'Brick Badaboum'), h('nav', {}, item(fresh ? t('play') : t('resume', { n: level }), () => start(level, { kit: { ...freshKit(), ...kit }, lives }), 'main'),
+    const level = save.open, fresh = level === 1 && !save.stars[1]
+    return [h('h1', { class: 'hidden' }, 'Brick Badaboum'), h('nav', {}, item(fresh ? t('play') : t('resume', { n: level }), () => start(level), 'main'),
       ['levels', 'styles', 'book', 'settings'].map((k) => item(t(k), () => go(k))))]
   },
   levels: () => {
@@ -291,7 +288,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 function steer() {
   const d = (keys.has('ArrowRight') || keys.has('d')) - (keys.has('ArrowLeft') || keys.has('q') || keys.has('a'))
   const p = game.paddle
-  if (d) { steer.on = true; p.target = p.x + d * [4, 7.5, 11][game.kit.speed + 1] * steer.f } else if (steer.on) { steer.on = false; p.target = p.x }
+  if (d) { steer.on = typed = game.typed = true; p.target = p.x + d * [4, 7.5, 11][game.kit.speed + 1] * steer.f } else if (steer.on) { steer.on = false; p.target = p.x }
 }
 
 // ---- Boucle

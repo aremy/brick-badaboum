@@ -1,7 +1,7 @@
 // Affichage d'une partie sur le canvas. Il est transparent : le décor est une image fixe posée dessous (frame.js).
 // Règles de fluidité, pour un téléphone à 120 images par seconde : aplats et traits seulement ; tous les dessins sur une même planche,
 // préparée avant le niveau ; aucune image créée en pleine partie ; peu de particules, tracées d'un seul coup par couleur.
-import { W, H, PADDLE_Y, PADDLE_H, NET_Y } from './engine.js'
+import { W, H, TOP, PADDLE_Y, PADDLE_H, NET_Y } from './engine.js'
 import { BRICKS, CAPS, BALL_TIME } from './catalog.js'
 import { brick, capsule, foe, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, RED, STEEL, AMBER, GREEN } from './draw.js'
 
@@ -47,6 +47,7 @@ export class View {
   /** Avant le niveau : tout ce qui pourra apparaître est déjà dessiné */
   prepare(bricks) {
     const inks = new Set([LIGHT, RED, AMBER, this.trail()])
+    bricks = bricks.flatMap((k) => (k.type === 'l' ? [k, { ...k, type: '1' }] : [k])) // un cadenas ouvert devient simple
     for (const k of bricks) {
       inks.add(this.inkOf(k)); if (k.glyph) { this.sprite(k); continue }
       for (const type of k.type === '?' ? ['?', ...Object.keys(BRICKS)] : [k.type]) for (let hp = BRICKS[type].hp; hp > 0; hp = hp === Infinity ? 0 : hp - 1) this.sprite({ ...k, type, hp, max: BRICKS[type].hp })
@@ -78,7 +79,7 @@ export class View {
   }
   ring(x, y, r, col = this.world.inks[0], w = 2) { if (this.rings.length < 4) this.rings.push({ x, y, r, col, w, t: 0 }) }
   box(k, col) { if (this.boxes.length < 8) this.boxes.push({ x: k.x, y: k.y, w: k.w, h: k.h, col, t: 0 }) }
-  word(text, x, y, size, col = LIGHT) { if (this.words.length > 7) this.words.shift(); this.words.push({ text, size, col, x: Math.max(60, Math.min(W - 60, x)), y, t: 0 }) }
+  word(text, x, y, size, col = LIGHT) { if (this.words.length > 7) this.words.shift(); this.words.push({ text, size, col, x: Math.max(8 + text.length * size * 0.28, Math.min(W - 8 - text.length * size * 0.28, x)), y, t: 0 }) }
   jolt(n) { if (this.shaking && !calm.matches) this.shake = Math.max(this.shake, n) }
   /** Un choc écarte un instant les briques voisines */
   push(g, x, y, reach, force) {
@@ -104,6 +105,9 @@ export class View {
       clank: () => this.spray(cx, k ? cy + k.h / 2 : cy, 6, LIGHT, 420, -up, 1.3),
       wall: () => { if (this.marks.length < 20) this.marks.push({ x: e.x, y: e.y, t: 0 }) },
       launch: () => this.spray(px, PADDLE_Y - 6, 8, LIGHT, 420, up, 0.7),
+      dust: () => this.crumble(k, 3),
+      // Un étage arrive : on l'annonce, et tout le terrain accuse le coup
+      floor: () => { sweep(this.words, (w) => w.size < 20); this.word(`${say('floor')} ${e.n}/${e.of}`, W / 2, 330, 30); this.jolt(3) },
       reveal: () => { this.box(k, LIGHT); this.crumble(k, 3) },
       boom: () => { this.ring(cx, cy, 90, AMBER, 4); this.spray(cx, cy, 12, AMBER, 900); this.push(game, cx, cy, 140, 17); this.jolt(9) },
       zap: () => this.bolts.push({ ...e, t: 0 }),
@@ -111,7 +115,7 @@ export class View {
       hurt: () => { this.ring(cx, cy, 80, RED, 4); this.spray(cx, cy, 16, RED, 640); this.jolt(10) },
       paddle: () => { this.squash = 1; this.streak = 0; this.spray(e.x, PADDLE_Y - 2, 5, LIGHT, 380, up, 1.3) },
       stick: () => { this.squash = 1; this.streak = 0 }, net: () => this.ring(cx, NET_Y, 40, GREEN),
-      unlock: () => { for (const b of game.bricks) if (b.type === 'l') this.box(b, AMBER) },
+      unlock: () => { for (const b of e.open) this.box(b, AMBER) },
       take: () => { const col = CAPS[e.kind].good ? GREEN : RED; this.box({ x: px - game.paddle.w / 2, y: PADDLE_Y, w: game.paddle.w, h: PADDLE_H }, col); this.spray(px, PADDLE_Y, 10, col, 460, up, 1.4) },
       heal: () => this.box(k, GREEN), foam: () => this.ring(cx, cy, 14),
       // Balle perdue : elle éclate en bas, la suivante surgit sur la raquette
@@ -146,9 +150,10 @@ export class View {
   drawWall(g, dt) {
     const c = this.c, settled = this.age > 0.7, still = Math.exp(-dt * 18)
     for (const k of g.bricks) {
+      if (k.y + k.h < 0) continue
       // Entrée en jeu : les briques tombent en place, en vague
       let y = k.y, a = 1
-      if (!settled) { a = Math.max(0, Math.min(1, (this.age - (k.col + k.row * 1.6) * 0.014) / 0.26)); if (!a) continue; y -= (1 - a) ** 3 * 60 }
+      if (!settled) { a = Math.max(0, Math.min(1, (this.age - (k.col + (k.y - TOP) / k.h * 1.6) * 0.014) / 0.26)); if (!a) continue; y -= (1 - a) ** 3 * 60 }
       if (k.px || k.py) { k.px = (k.px || 0) * still; k.py = (k.py || 0) * still; if (Math.abs(k.px) + Math.abs(k.py) < 0.1) k.px = k.py = 0 }
       if (!k.solid) a *= 0.22
       if (a !== 1) c.globalAlpha = a
@@ -176,6 +181,7 @@ export class View {
   collapse(g) {
     const c = this.c, t = this.fall, low = Math.max(0, ...g.bricks.map((k) => k.row))
     for (const k of g.bricks) {
+      if (k.y + k.h < 0) continue
       if (calm.matches) { c.globalAlpha = Math.max(0, 1 - t * 2); this.put(this.sprite(k), k.x - 1, k.y - 1); continue }
       const luck = Math.sin(k.x * 12.9 + k.row * 78.2), d = Math.max(0, t - (low - k.row) * 0.026 - (luck + 1) * 0.05), y = k.y + 1050 * d * d
       if (y > H + 30) continue
@@ -262,6 +268,9 @@ export class View {
     if (f.size) list.push([f.size > 0 ? 'big' : 'small', f.sizeT])
     if (f.pace) list.push([f.pace > 0 ? 'quick' : 'slow', f.paceT])
     if (f.power) list.push([f.power, f.powerT])
+    // Une petite tour, à droite : les étages encore debout
+    const tall = g.drops.length
+    if (tall > 1) for (let i = 0; i < tall; i++) { c.fillStyle = i < tall - g.floor + 1 ? this.world.inks[0] : this.world.tone; c.fillRect(W - 20, 628 - i * 5, 12, 3) }
     list.forEach(([kind, left, n], i) => {
       const x = 8 + i * 34, y = 612, col = CAPS[kind].good ? LIGHT : RED
       this.put(this.badge(kind), x, y)

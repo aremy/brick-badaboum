@@ -115,6 +115,41 @@ NrBrN? 55l.x5xg5?5 5x5.5N5.5r5 55l.555.555 5x5.5l5.5x5 55l.5x5.5g5 ...... hhh.hh
 export const LEVELS = RAW.trim().split(/\n+/).map((l) => l.split(' ').map((r) => (r.length === 6 ? r + [...r.slice(0, 5)].reverse().join('') : r)))
 export const COUNT = LEVELS.length
 
+// Les étages : au-delà du dixième niveau, le mur dépasse de l'écran et descend à mesure qu'on le vide.
+// Au-dessus du dessin du niveau, des motifs légers et explosifs. S est la spécialité du monde.
+const MOTIFS = `
+1.1.1. 111111 1x11x1 111111
+....11 ..11x1 1111S1 ..11x1 ....11
+11.... 1x11.. .1111. ...1x1 ....1g
+1x1x1x ...... x1x1x1
+..1111 .1x..1 11..S. .1x..1 ..1111
+11111...... .1x11...... ..1111..... ...11x1.... ....1111S.. .....11x11. ......11111
+2....2 .1..1. ..xx.. .1..1. 2..g.2
+111.11 1x1.1S 111.11 1x1.1x
+.....x ....11 ...1S1 ..1111 .x1111
+1..1.. 11.11. 1x.1x. 11.11. 1..1.g
+22.22. 1x.x1. 11.11. 1S.11.
+x..... 11.... 1111.. 1x1111 11111g
+...x.. ..111. .11S11 ..111. ...x..
+1111.. 1....x 1.S1.. 1....x 1111..
+.1.1.1 1.1.1. .x.x.x 1.1.1. .1.S.1
+111... 1x1... 111..2 ...1x1 ...111
+1.x.1. 1.1.1. 1.1.1g 1.1.1. 1.x.1.
+..222. .1xx11 ..11S. .1xx11
+S....S 111111 .x..x. 111111
+1x.... .1x... ..1x.. ...1x. ....1x
+.11111 .1x... .111S. .1x... .11111
+11..11 .1xx1. ..11.. .1xx1. 11..1g
+2x1x2. ...... .2x1x2 ....S.
+....2. ...2x2 ..2x1x ...2x2 ....2S
+`
+const SPECIAL = '12bn?mfhN5'
+const wide = (r) => (r.length === 6 ? r + [...r.slice(0, 5)].reverse().join('') : r.slice(0, COLS))
+const FLOORS = MOTIFS.trim().split('\n').map((l) => l.split(' ').map(wide))
+export const floorCount = (level) => (level <= 10 ? 1 : 2 + Math.floor((level - 11) / 30))
+/** Les étages d'un niveau, du bas vers le haut : son dessin, puis les motifs. */
+export const floorsOf = (level) => [LEVELS[level - 1], ...[...Array(floorCount(level) - 1)].map((_, i) => FLOORS[(level * 7 + i * 11) % FLOORS.length].map((r) => r.replaceAll('S', SPECIAL[Math.floor((level - 1) / 10)])))]
+
 /** Dix mondes de dix niveaux : fond, lignes du décor, bandeau, encres des briques (par ligne, comme les gels colorés des bornes). */
 export const WORLDS = [ // une couleur dominante et ses nuances, une seule qui contraste
   { name: ['L’horizon', 'The horizon'], bg: '#080f14', tone: '#1b4650', shade: '#060a0f', inks: ['#4fd8f0', '#399aac', '#bcf0f9', '#ff9a4a', '#399aac'], art: 'grid' },
@@ -132,14 +167,14 @@ export const worldOf = (level) => WORLDS[Math.floor((level - 1) / 10) % WORLDS.l
 
 /** Temps à battre pour l'étoile du chrono, en secondes : un peu moins que le temps médian du joueur automatique. */
 export const PAR = [
-  60, 50, 50, 75, 35, 55, 70, 120, 65, 55,
-  75, 60, 50, 30, 55, 40, 60, 40, 50, 45,
-  55, 100, 70, 35, 70, 55, 50, 50, 170, 65,
-  50, 40, 110, 55, 60, 45, 80, 120, 70, 140,
-  55, 50, 45, 40, 85, 130, 30, 100, 70, 95,
-  50, 65, 40, 40, 35, 45, 65, 60, 185, 90,
-  100, 50, 50, 140, 60, 140, 100, 210, 185, 105,
-  60, 155, 190, 100, 135, 110, 115, 110, 100, 115,
-  125, 155, 185, 80, 115, 160, 100, 150, 175, 135,
-  110, 100, 30, 130, 180, 90, 220, 210, 135, 130,
+  45, 50, 30, 45, 40, 35, 35, 70, 40, 45,
+  35, 35, 35, 25, 45, 30, 35, 40, 30, 30,
+  50, 45, 50, 35, 55, 40, 50, 35, 130, 40,
+  30, 60, 45, 30, 50, 40, 30, 90, 60, 85,
+  35, 35, 50, 60, 55, 50, 25, 50, 45, 85,
+  40, 45, 50, 40, 30, 45, 50, 50, 90, 100,
+  50, 40, 45, 105, 50, 110, 55, 195, 135, 60,
+  65, 105, 100, 140, 110, 100, 60, 80, 105, 130,
+  100, 95, 145, 115, 155, 145, 110, 115, 85, 50,
+  80, 90, 40, 110, 135, 55, 185, 140, 120, 95,
 ]

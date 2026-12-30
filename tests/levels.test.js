@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LEVELS, COUNT, COLS, PAR, WORLDS } from '../js/levels.js'
+import { LEVELS, floorsOf, COUNT, COLS, PAR, WORLDS } from '../js/levels.js'
 import { BRICKS } from '../js/catalog.js'
 import { Game } from '../js/engine.js'
 import { Bot } from '../js/bot.js'
@@ -18,6 +18,12 @@ test('chaque brique arrive au niveau annoncé, jamais avant', () => {
     const first = LEVELS.findIndex((l) => l.some((r) => r.includes(type))) + 1
     assert.equal(first, from, `brique ${type}`)
   }
+})
+
+test('les étages sont de plus en plus nombreux, avec des briques déjà connues', () => {
+  let before = 1
+  for (let n = 1; n <= 100; n++) { const f = floorsOf(n); assert.ok(f.length >= before && f.length <= 4); before = f.length; for (const r of f.slice(1).flat()) { assert.equal(r.length, COLS); for (const t of r) assert.ok(t === '.' || (BRICKS[t].from <= n && !'#lk'.includes(t)), `niveau ${n} : ${t}`) } }
+  assert.equal(before, 4)
 })
 
 test('aucune brique n’est hors d’atteinte', () => {

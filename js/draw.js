@@ -74,7 +74,8 @@ export function brick(c, k, rowInk) {
     h: () => { rect(c, 1, 1, w - 2, h - 8, ink); rect(c, 1, h - 5, w - 2, 4, '#aeb9c8') },
     r: () => { sign(c, 'r', cx, cy, 0.82, mark); if (hp < max) for (const t of [-1, 1]) line(c, [[cx + t * 15, 2], [cx + t * 11, 8], [cx + t * 14, 12], [cx + t * 11, h - 2]], 1.2, mark) },
   }
-  if (art[type]) art[type](); else if (SIGNS[type]) sign(c, type, cx, cy, 0.86, mark)
+  const icon = 'BN'.includes(type) ? type.toLowerCase() : type // blindées : le même signe, dans un cadre d'acier
+  if (art[type]) art[type](); else if (SIGNS[icon]) sign(c, icon, cx, cy, 0.86, mark)
 }
 
 /** Bonus : plaque claire. Malus : losange rouge. La forme suffit à les distinguer. */

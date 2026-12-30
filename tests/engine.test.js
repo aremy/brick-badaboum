@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Game, WIDTHS, W, BW, BH, PADDLE_Y } from '../js/engine.js'
+import { Game, WIDTHS, W, BW, BH, TOP, PADDLE_Y, freshKit, levelBricks } from '../js/engine.js'
 import { CAPS, BRICKS, BALL_TIME } from '../js/catalog.js'
 import { S } from '../js/strings.js'
 import { PADDLES, BALLS, hasSign } from '../js/draw.js'
@@ -69,6 +69,33 @@ test('en mode tir, toutes les colonnes sont à portée, bords compris', () => {
 test('un bonus tiré est toujours utile', () => {
   let i = 0; const g = make([['1', 0, 0]], { rng: () => (i = (i + 0.137) % 1) }); g.kit = { width: 2, speed: 1, gun: 2 }
   for (let n = 0; n < 200; n++) { const k = g.pick(true); assert.ok(CAPS[k].good && !['wide', 'swift', 'gun', 'gun2'].includes(k), k) }
+})
+
+test('le tirage suit le niveau en cours', () => {
+  let i = 0; const rng = () => (i = (i + 0.137) % 1), all = (g, n = 300) => new Set([...Array(n)].map(() => g.pick(true)))
+  const early = new Game({ level: 3, rng }); for (const k of all(early)) assert.ok(CAPS[k].from <= 3, k)
+  assert.ok(!all(make([['h', 0, 0], ['h', 1, 0], ['h', 2, 0]], { rng })).has('gun'), 'un tir rebondit sur les casques')
+  assert.ok(!all(make([['1', 0, 0]], { rng })).has('fire'), 'pas de feu pour une seule brique')
+  const g = make([...Array(8)].map((_, c) => ['1', c, 0]), { rng }); assert.ok(!all(g).has('swift'), 'raquette vive : inutile au doigt'); g.typed = true; assert.ok(all(g).has('swift'))
+  g.drop(100, 100, 'fire'); assert.ok(!all(g).has('fire'), 'jamais deux fois la même à l’écran')
+})
+
+test('rien ne tombe d’une brique incassable', () => {
+  const steel = [...Array(9)].map((_, c) => ['#', c, 0])
+  for (let n = 0; n < 40; n++) {
+    const g = make([...steel, ['1', 10, 4]], { rng: Math.random }); g.launch(); g.balls = [{ x: 100, y: 400, vx: 0, vy: -1, hits: 0, bored: 0 }]; g.idle = 5; g.step(1 / 60)
+    assert.equal(g.caps.length, 1); assert.ok(g.caps[0].y < 0 && g.caps[0].x > 9 * BW, 'il tombe du haut, loin de l’acier')
+  }
+  const g = make([['l', 4, 1], ['k', 8, 1]]); g.damage(g.bricks[1], 1); assert.equal(g.bricks[0].type, '1', 'cadenas ouvert : une brique simple')
+})
+
+test('chaque niveau repart à neuf', () => { const g = new Game({ level: 40 }); assert.deepEqual(g.kit, freshKit()); assert.equal(g.lives, 3) })
+
+test('le mur descend étage par étage, l’acier s’effrite en bas', () => {
+  const g = new Game({ level: 80 }); assert.equal(g.drops.length, 4); assert.ok(Math.min(...g.bricks.map((b) => b.y)) < 0)
+  assert.ok(levelBricks(5).every((b) => b.y >= TOP), 'les dix premiers niveaux tiennent à l’écran')
+  for (let i = 0; i < 4000 && g.left; i++) { g.balls = [{ x: 220, y: 500, vx: 0, vy: 0.01, hits: 0, bored: 0 }]; const k = g.bricks.find((b) => b.type !== '#' && !g.isHard(b) && b.y > 0); if (k && i % 5 === 0) g.damage(k, 9, 'ball'); g.foes = []; g.caps = []; g.step(1 / 60); assert.ok(g.bricks.every((b) => b.y + b.h <= 401)) }
+  assert.equal(g.floor, 4); assert.equal(g.state, 'won')
 })
 
 test('textes en deux langues, signes et récompenses au complet', () => {
