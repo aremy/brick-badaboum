@@ -17,7 +17,8 @@ export const levelBricks = (level) => LEVELS[level - 1].flatMap((row, r) => [...
   type === '.' ? [] : [{ type, x: c * BW, y: TOP + r * BH, w: BW, h: BH, row: r, col: c }]))
 
 /** Vitesse de départ de la balle : elle monte doucement au fil des niveaux. */
-export const ballSpeed = (level) => 315 + 105 * ((level - 1) / 99)
+/** Vitesse de départ de la balle : trois niveaux pour s'échauffer, puis une montée douce */
+export const ballSpeed = (level) => 400 + 40 * Math.min(1, (level - 1) / 5) + 80 * ((level - 1) / 99)
 
 export class Game {
   constructor({ level = 1, kit = freshKit(), lives = 3, rng = Math.random, bricks = null, help = false }) {
@@ -47,7 +48,7 @@ export class Game {
   // ---- Balles
   radius() { return [4.5, 6.5, 11][this.fx.size + 1] }
   speed(ball) {
-    return ballSpeed(this.level) * (1 + Math.min(0.22, ball.hits * 0.01)) * [0.72, 1, 1.28][this.fx.pace + 1]
+    return ballSpeed(this.level) * (1 + Math.min(0.28, ball.hits * 0.025)) * [0.72, 1, 1.24][this.fx.pace + 1]
   }
   serve() {
     this.balls = [{ x: this.paddle.x, y: 0, vx: 0, vy: -1, stuck: true, off: 8, hits: 0, dull: false, bored: 0 }]
@@ -60,6 +61,11 @@ export class Game {
   aim(b) {
     const a = clamp((b.x - this.paddle.x) / (this.paddle.w / 2), -1, 1) * 1.05
     b.vx = Math.sin(a); b.vy = -Math.cos(a)
+    // Fin de niveau : la balle penche un peu vers la brique la plus proche de sa route
+    if (this.left > 4) return
+    let turn = null
+    for (const k of this.bricks) if (!this.isHard(k)) { const d = Math.atan2(k.x + k.w / 2 - b.x, b.y - k.y - k.h / 2) - a; if (turn === null || Math.abs(d) < Math.abs(turn)) turn = d }
+    if (turn !== null) { const n = a + clamp(turn, -0.2, 0.2); b.vx = Math.sin(n); b.vy = -Math.cos(n) }
   }
 
   // ---- Boucle
@@ -103,7 +109,7 @@ export class Game {
     this.moveFoes(dt)
 
     // Coup de main : les dernières briques ne doivent pas traîner en longueur
-    if (this.idle > 8 && this.left <= 6 && !this.caps.length) {
+    if (this.idle > 4 && this.left <= 8 && !this.caps.length) {
       this.idle = 0
       this.drop(W * (0.25 + this.rng() * 0.5), TOP, ['fire', 'gun', 'multi'][Math.floor(this.rng() * 3)])
     }
@@ -209,7 +215,7 @@ export class Game {
     else if ('bB'.includes(k.type)) this.foes.push({ kind: 'bomb', armor: k.type === 'B', x: cx, y: cy, t: 0, vx: 0, vy: 50 })
     else if ('nN'.includes(k.type)) this.foes.push({ kind: 'hornet', armor: k.type === 'N', x: cx, y: cy, x0: clamp(cx, 70, W - 70), y0: cy, t: 0, dir: this.rng() < 0.5 ? -1 : 1 })
     else if (k.type === 'g') this.drop(cx, cy, this.pick(true))
-    else if (this.rng() < 0.17 && this.caps.length < 4) this.drop(cx, cy, this.pick())
+    else if (this.rng() < 0.2 && this.caps.length < 4) this.drop(cx, cy, this.pick())
   }
 
   // ---- Bonus et malus
@@ -233,7 +239,7 @@ export class Game {
   moveCaps(dt) {
     const p = this.paddle
     this.caps = this.caps.filter((c) => {
-      c.t += dt; c.y += (95 + this.level * 0.35) * dt
+      c.t += dt; c.y += (150 + this.level * 0.4) * dt
       if (c.y > PADDLE_Y - 9 && c.y < PADDLE_Y + PADDLE_H + 6 && Math.abs(c.x - p.x) < p.w / 2 + 10) { this.take(c.kind); return false }
       return c.y < H + 20
     })
@@ -267,7 +273,7 @@ export class Game {
   // ---- Tirs
   moveShots(dt, waiting) {
     if (this.kit.gun && !waiting && this.paddle.stun <= 0 && (this.reload -= dt) <= 0) {
-      this.reload = 0.95
+      this.reload = 0.6
       const p = this.paddle
       for (const x of this.kit.gun === 2 ? [p.x - p.w / 2 + 7, p.x + p.w / 2 - 7] : [p.x]) this.shots.push({ x, y: PADDLE_Y - 6 })
       this.emit('shoot')
@@ -292,7 +298,7 @@ export class Game {
     const p = this.paddle
     this.foes = this.foes.filter((f) => {
       f.t += dt
-      if (f.kind === 'bomb') { f.vy = Math.min(230, f.vy + 160 * dt); f.y += f.vy * dt }
+      if (f.kind === 'bomb') { f.vy = Math.min(270, f.vy + 210 * dt); f.y += f.vy * dt }
       else if (f.t < 2.4) { // une boucle qui dérive vers le bas…
         const a = f.t * 3.4, k = Math.min(1, f.t * 2)
         f.x = f.x0 + Math.sin(a) * 52 * f.dir * k; f.y = f.y0 + f.t * 42 + (1 - Math.cos(a)) * 16

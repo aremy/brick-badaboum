@@ -15,7 +15,7 @@ export class Bot {
       x = ((x % (2 * span)) + 2 * span) % (2 * span)
       goal = (x > span ? 2 * span - x : x) + 7 + this.aim * p.w / 2
     } else if (g.caps.length) goal = g.caps[0].x
-    const max = 420 * dt
+    const max = 560 * dt
     p.target = p.x + Math.max(-max, Math.min(max, goal - p.x))
   }
 }

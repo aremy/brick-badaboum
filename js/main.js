@@ -68,7 +68,7 @@ function demo() {
   const [a, b] = world().inks, top = wall('BRICK', 40, 384, 9, ['#f1f4f7']), low = wall('BADABOUM', 40 + top[0].h + 14, 384, 6, [a, a, b, b])
   view.clear()
   game = new Game({ level: 1, bricks: [...top, ...low], lives: 99 })
-  for (const k of game.bricks) k.hp = k.max = 3
+  game.bricks.forEach((k, i) => { k.hp = k.max = 3; k.col = i * 2 })
   bot = new Bot(game, { error: 0.45 })
 }
 
@@ -122,7 +122,7 @@ function win() {
       level < COUNT ? button(t('next'), () => { close(); start(level + 1, { kit, lives }) }, 'main') : button(t('levels'), () => go('levels'), 'main'),
       button(t('restart'), () => { close(); start(level, { kit: kitAtStart }) }), fresh.length > 0 && button(t('styles'), () => go('styles')),
     ])
-  }, 700)
+  }, 480)
 }
 function lose() {
   const { level, left } = game, n = save.fails[level] = (save.fails[level] || 0) + 1
@@ -143,7 +143,7 @@ function open(kind, kids) {
   const e = h('div', { class: `card ${kind}`, role: 'dialog', 'aria-modal': 'true' }, kids); e.setAttribute('aria-label', e.querySelector('h2').textContent)
   field.append(e); app.classList.add('carded'); e.querySelector('button.main')?.focus({ preventScroll: true })
 }
-function close() { card = null; field.querySelector('.card')?.remove(); app.classList.remove('carded'); tempo = 0.25; document.activeElement?.blur?.() } // reprise en douceur
+function close() { card = null; field.querySelector('.card')?.remove(); app.classList.remove('carded'); tempo = 0.5; document.activeElement?.blur?.() } // reprise en douceur
 /** Où reprendre : le dernier niveau ouvert, avec l'équipement gardé */
 const resumeAt = () => (save.run?.level === save.open ? save.run : { level: save.open })
 function home() { close(); paint(save.open); demo(); go('home') }
@@ -255,7 +255,7 @@ function frame(now) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.05, (now - then) / 1000 || 0); then = now
   const still = !playing() && (calm.matches || screen !== 'home')
-  tempo = Math.min(1, tempo + dt * 1.1)
+  tempo = Math.min(1, tempo + dt * 1.8)
   if (!card && !still) {
     if (bot) { bot.play(dt); if (!playing() && (game.left < 5 || game.state !== 'play')) demo() } else { steer.f = dt * 60; steer() }
     game.step(dt * tempo)

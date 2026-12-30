@@ -18,6 +18,8 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 ## Décisions
 
 - **Style** : sombre et contemporain. Fonds profonds et colorés, courbes fines, encres mates un peu adoucies, brique pleine si un coup suffit et plaque sombre à contour fin si elle résiste, balle claire à traînée effilée, titre en vraies lettres qui se cassent. Pas de néon, pas de halo, pas de pixels. Essayés et écartés : jouet des années 70, pixels rétro-futuristes, version claire en plein jour (l'auteur préfère le sombre).
+- **Rythme** : l'auteur veut que ça avance. Balle de 400 à 520 px/s au départ, jusqu'à +28 % en cours d'échange, chutes rapides, coup de pouce dès 4 s sans brique cassée quand il en reste 8 ou moins, léger guidage pour les 4 dernières. Après tout changement de vitesse, recalculer `PAR`.
+- **Mouvement** : entrée des briques en vague, voisines écartées par les chocs, raquette qui penche, balle étirée, décor qui glisse. Tout s'efface avec `prefers-reduced-motion`.
 - **Ombres** : le flou (`shadowBlur`) seulement dans les dessins gardés en mémoire (`stamp`), jamais à chaque image.
 - **Effets** : raquette = permanent jusqu'au contraire, d'un niveau à l'autre et même après une balle perdue. Balle = 14 secondes. Le contraire annule d'abord.
 - **Lisibilité** : bonus et malus se distinguent par la forme, pas seulement par la couleur. Chaque brique a son signe.

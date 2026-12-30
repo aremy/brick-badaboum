@@ -5,6 +5,7 @@ import { brick, capsule, foe, shape, sign, mix, inkOf, PADDLES, BALLS, LIGHT, DA
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const TAU = Math.PI * 2
+const SWAY = 14 // course latérale du décor, de chaque côté
 const PAD = 20 // place laissée autour d'une brique pour son ombre
 const FONT = '"Funnel Display", sans-serif'
 
@@ -12,7 +13,7 @@ export class View {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d')
     this.sprites = new Map(); this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails = new Map()
-    this.shake = 0; this.t = 0; this.scale = 1; this.paddle = PADDLES[0]; this.ball = BALLS[0]; this.shaking = true
+    this.shake = 0; this.t = 0; this.age = 0; this.lean = 0; this.drift = 0; this.streak = 0; this.scale = 1; this.paddle = PADDLES[0]; this.ball = BALLS[0]; this.shaking = true
   }
   resize(px) {
     this.scale = px * Math.min(3, devicePixelRatio || 1)
@@ -20,13 +21,13 @@ export class View {
     this.sprites.clear(); this.backdrop = null
   }
   theme(world) { this.world = world; this.sprites.clear(); this.backdrop = null }
-  clear() { this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails.clear(); this.shake = 0 }
+  clear() { this.bits = []; this.waves = []; this.bolts = []; this.words = []; this.trails.clear(); this.shake = 0; this.age = calm.matches ? 9 : 0; this.streak = 0; this.lastX = null }
 
   /** Décor en lignes fines : un motif par monde, dessiné une seule fois. */
   paintBackdrop() {
-    const o = document.createElement('canvas'); o.width = this.canvas.width; o.height = this.canvas.height
+    const o = document.createElement('canvas'); o.width = this.canvas.width + Math.round(SWAY * 2 * this.scale); o.height = this.canvas.height // plus large : le décor glisse avec la raquette
     const c = o.getContext('2d'), { bg, tone, art, shade } = this.world
-    c.scale(this.scale, this.scale)
+    c.scale(o.width / W, this.scale)
     c.fillStyle = bg; c.fillRect(0, 0, W, H); c.strokeStyle = c.fillStyle = tone; c.lineWidth = 1
     const mist = (x, y, q, a = '66') => { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, tone + a); g.addColorStop(1, tone + '00'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = tone }
     const rnd = (i) => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v) }
@@ -76,22 +77,29 @@ export class View {
   shards(k, n = 9) {
     if (calm.matches) n = 3
     const col = this.inkOf(k)
-    for (let i = 0; i < n && this.bits.length < 260; i++) this.bits.push({ x: k.x + Math.random() * k.w, y: k.y + Math.random() * k.h, vx: (Math.random() - 0.5) * 260, vy: -30 - Math.random() * 150, a: Math.random() * 6, va: (Math.random() - 0.5) * 12, s: 4 + Math.random() * 5, life: 0.45 + Math.random() * 0.45, col: i % 3 ? col : mix(col, '#ffffff', 0.6) })
+    for (let i = 0; i < n && this.bits.length < 260; i++) this.bits.push({ x: k.x + Math.random() * k.w, y: k.y + Math.random() * k.h, vx: (Math.random() - 0.5) * 420, vy: -40 - Math.random() * 230, a: Math.random() * 6, va: (Math.random() - 0.5) * 12, s: 4 + Math.random() * 5, life: 0.45 + Math.random() * 0.45, col: i % 3 ? col : mix(col, '#ffffff', 0.6) })
   }
   wave(x, y, r, col = this.world.inks[0], w = 5) { this.waves.push({ x, y, r, col, w, t: 0 }) }
-  word(text, x, y) { this.words.push({ text, x: Math.max(50, Math.min(W - 50, x)), y, t: 0 }) }
+  word(text, x, y, size = 19) { this.words.push({ text, size, x: Math.max(50, Math.min(W - 50, x)), y, t: 0 }) }
   jolt(n) { if (this.shaking && !calm.matches) this.shake = Math.max(this.shake, n) }
+
+  /** Un choc écarte un instant les briques voisines */
+  push(g, x, y, reach, force) {
+    if (calm.matches) return
+    for (const k of g.bricks) { const dx = k.x + k.w / 2 - x, dy = k.y + k.h / 2 - y, d = Math.hypot(dx, dy); if (d > 1 && d < reach) { const n = force * (1 - d / reach) / d; k.px = (k.px || 0) + dx * n; k.py = (k.py || 0) + dy * n } }
+  }
 
   react(e, game, say) {
     const k = e.b, cx = k ? k.x + k.w / 2 : e.x, cy = k ? k.y + k.h / 2 : e.y
     const on = {
-      break: () => { this.shards(k); if (e.combo % 10 === 0) this.word(`${e.combo} ${say('streak')}`, cx, cy) },
+      break: () => { this.shards(k, 11); this.push(game, cx, cy, 76, 5); this.streak = e.combo; if (e.combo >= 5 && e.combo % 5 === 0) { this.word(`${e.combo} ${say('streak')}`, cx, cy, Math.min(34, 17 + e.combo * 0.7)); this.wave(cx, cy, 34 + Math.min(40, e.combo), undefined, 4) } },
+      hit: () => { if (!calm.matches) { k.py = (k.py || 0) - 3 } },
       reveal: () => { this.wave(cx, cy, 34); this.shards(k, 5) },
-      boom: () => { this.wave(cx, cy, 72, AMBER, 12); this.wave(cx, cy, 48, RED, 7); this.jolt(5) },
+      boom: () => { this.wave(cx, cy, 72, AMBER, 12); this.wave(cx, cy, 48, RED, 7); this.push(game, cx, cy, 130, 14); this.jolt(7) },
       zap: () => this.bolts.push({ ...e, t: 0 }),
       down: () => { this.wave(cx, cy, 30, AMBER, 8); this.shards({ x: cx - 8, y: cy - 8, w: 31, h: 16, type: 'n' }, 8) },
       hurt: () => { this.wave(cx, cy, 60, RED, 12); this.jolt(8) },
-      paddle: () => { this.squash = 1 }, stick: () => { this.squash = 1 }, net: () => this.wave(cx, NET_Y, 40, GREEN, 4),
+      paddle: () => { this.squash = 1; this.streak = 0 }, stick: () => { this.squash = 1; this.streak = 0 }, net: () => this.wave(cx, NET_Y, 40, GREEN, 4),
       unlock: () => { for (const b of game.bricks) if (b.type === 'l') this.wave(b.x + b.w / 2, b.y + b.h / 2, 22, undefined, 3) },
       take: () => { this.wave(game.paddle.x, PADDLE_Y + 6, 46, CAPS[e.kind].good ? GREEN : RED, 6) },
       heal: () => this.wave(cx, cy, 24, GREEN, 3), foam: () => this.wave(cx, cy, 14, undefined, 2), miss: () => this.jolt(4),
@@ -116,15 +124,22 @@ export class View {
   draw(g, dt, { banner, hud = true } = {}) {
     const c = this.c; this.t += dt
     if (!this.backdrop) this.paintBackdrop()
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.backdrop, 0, 0)
+    c.setTransform(1, 0, 0, 1, 0, 0)
+    if (!calm.matches) this.drift += ((g.paddle.x / W - 0.5) * -2 * SWAY - this.drift) * Math.min(1, dt * 6)
+    c.drawImage(this.backdrop, Math.round((this.drift - SWAY) * this.scale), 0)
     this.shake = Math.max(0, this.shake - dt * 22)
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0)
     if (this.shake) c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake)
 
     // Toutes les ombres d'abord, pour qu'aucune ne tombe sur une brique voisine
-    this.drawShadows(g)
+    this.age += dt
+    const settled = this.age > 0.8, calmDown = Math.exp(-dt * 16)
+    c.globalAlpha = settled ? Math.min(1, (this.age - 0.8) * 6) : 0; if (settled) this.drawShadows(g)
     for (const k of g.bricks) {
-      c.globalAlpha = k.solid ? 1 : 0.25; this.put(this.sprite(k), k.x - 2, k.y - 2)
+      // Entrée en jeu : les briques tombent en place, en vague
+      const a = settled ? 1 : Math.max(0, Math.min(1, (this.age - (k.col + k.row * 1.6) * 0.016) / 0.32)), ease = 1 - (1 - a) ** 3
+      if (k.px || k.py) { k.px = (k.px || 0) * calmDown; k.py = (k.py || 0) * calmDown; if (Math.abs(k.px) + Math.abs(k.py) < 0.1) k.px = k.py = 0 }
+      c.globalAlpha = (k.solid ? 1 : 0.25) * a; this.put(this.sprite(k), k.x - 2 + (k.px || 0), k.y - 2 + (k.py || 0) - (1 - ease) * 60)
       if (k.flash > 0) { c.globalAlpha = Math.min(0.75, k.flash * 7); c.save(); c.translate(k.x, k.y); shape(c, k, LIGHT); c.restore() }
     }
     c.globalAlpha = 1
@@ -149,7 +164,10 @@ export class View {
     this.squash = Math.max(0, (this.squash || 0) - dt * 7)
     const w = Math.round(p.w)
     this.put(this.stamp(`paddle${w}`, w + 2 * PAD, PADDLE_H + 2 * PAD, PAD, PAD, (q) => this.cast(q, 7, () => { q.beginPath(); q.roundRect(2, 1, w - 4, PADDLE_H - 2, 6); q.fillStyle = this.world.tone; q.fill() })), p.x - w / 2 - PAD, PADDLE_Y - PAD)
-    c.save(); c.translate(p.x + (p.stun > 0 ? Math.round(Math.sin(this.t * 60)) * 3 : 0), PADDLE_Y + this.squash * 3)
+    c.save(); c.translate(p.x + (p.stun > 0 ? Math.round(Math.sin(this.t * 60)) * 3 : 0), PADDLE_Y + this.squash * 4)
+    // La raquette penche dans son élan
+    if (dt && this.lastX !== null) this.lean += (Math.max(-1, Math.min(1, (p.x - this.lastX) / dt / 1800)) * 0.09 - this.lean) * Math.min(1, dt * 18)
+    this.lastX = p.x; if (!calm.matches) { c.translate(0, PADDLE_H / 2); c.rotate(this.lean); c.scale(1 + this.squash * 0.05, 1 - this.squash * 0.18); c.translate(0, -PADDLE_H / 2) }
     if (g.kit.gun) for (const x of g.kit.gun === 2 ? [-p.w / 2 + 7, p.w / 2 - 7] : [0]) { c.fillStyle = RED; c.beginPath(); c.roundRect(x - 3, -7, 6, 10, 2); c.fill() }
     if (p.stun > 0) c.globalAlpha = 0.5
     this.paddle.draw(c, p.w, PADDLE_H)
@@ -166,9 +184,9 @@ export class View {
     for (const b of g.balls) {
       let tr = this.trails.get(b); if (!tr) this.trails.set(b, tr = [])
       if (b.stuck) tr.length = 0; else tr.push(b.x, b.y)
-      const max = pw ? 60 : 44; if (tr.length > max) tr.splice(0, tr.length - max)
+      const hot = Math.min(1, this.streak / 12), max = pw ? 60 : 36 + Math.round(hot * 14) * 2; if (tr.length > max) tr.splice(0, tr.length - max)
       const n = tr.length / 2
-      for (let i = 1; i < n; i++) { const f = i / n; c.globalAlpha = f * f * (pw ? 0.6 : 0.4); c.lineWidth = r * (pw ? 1.9 : 1.5) * f; c.beginPath(); c.moveTo(tr[i * 2 - 2], tr[i * 2 - 1]); c.lineTo(tr[i * 2], tr[i * 2 + 1]); c.stroke() }
+      for (let i = 1; i < n; i++) { const f = i / n; c.globalAlpha = f * f * (pw ? 0.6 : 0.4 + hot * 0.3); c.lineWidth = r * (pw ? 1.9 : 1.5 + hot * 0.4) * f; c.beginPath(); c.moveTo(tr[i * 2 - 2], tr[i * 2 - 1]); c.lineTo(tr[i * 2], tr[i * 2 + 1]); c.stroke() }
       c.globalAlpha = 1
     }
     for (const b of this.trails.keys()) if (!g.balls.includes(b)) this.trails.delete(b)
@@ -176,13 +194,14 @@ export class View {
       this.ground(b.x, b.y, r)
       c.save(); c.translate(b.x, b.y)
       if (pw) { c.beginPath(); c.arc(0, 0, r + 2.5 + Math.sin(this.t * 20), 0, TAU); c.fillStyle = tint; c.fill() }
+      if (!b.stuck && !calm.matches) { const v = Math.atan2(b.vy, b.vx), z = Math.min(0.2, g.speed(b) / 3200); c.rotate(v); c.scale(1 + z, 1 - z * 0.7); c.rotate(-v) }
       c.scale(r / 10, r / 10); c.rotate(b.x / 24); this.ball.draw(c); c.restore()
     }
   }
 
   drawEffects(dt) {
     const c = this.c
-    this.bits = this.bits.filter((b) => { b.life -= dt; b.vy += 420 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; c.save(); c.globalAlpha = Math.min(1, b.life * 3.5); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = b.col; c.beginPath(); c.roundRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66, 1); c.fill(); c.restore(); return b.life > 0 && b.y < H })
+    this.bits = this.bits.filter((b) => { b.life -= dt; b.vy += 760 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; c.save(); c.globalAlpha = Math.min(1, b.life * 3.5); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = b.col; c.beginPath(); c.roundRect(-b.s / 2, -b.s / 3, b.s, b.s * 0.66, 1); c.fill(); c.restore(); return b.life > 0 && b.y < H })
     this.waves = this.waves.filter((w) => { w.t += dt * 3; if (w.t >= 1) return false; const q = w.r * (1 - (1 - w.t) ** 3); c.beginPath(); c.arc(w.x, w.y, q, 0, TAU); c.lineWidth = w.w * (1 - w.t); c.strokeStyle = w.col; c.stroke(); return true })
     this.bolts = this.bolts.filter((b) => {
       b.t += dt * 5; if (b.t >= 1) return false
@@ -191,7 +210,7 @@ export class View {
       c.globalAlpha = 1; return true
     })
     c.textAlign = 'center'; c.textBaseline = 'middle'
-    this.words = this.words.filter((w) => { w.t += dt; if (w.t > 1) return false; c.globalAlpha = Math.min(1, (1 - w.t) * 3); c.font = `700 19px ${FONT}`; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = this.world.bg; c.strokeText(w.text, w.x, w.y - w.t * 26); c.fillStyle = LIGHT; c.fillText(w.text, w.x, w.y - w.t * 26); c.globalAlpha = 1; return true })
+    this.words = this.words.filter((w) => { w.t += dt; if (w.t > 1) return false; c.globalAlpha = Math.min(1, (1 - w.t) * 3); c.font = `700 ${w.size * (1 + 0.5 * Math.max(0, 1 - w.t * 8))}px ${FONT}`; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = this.world.bg; c.strokeText(w.text, w.x, w.y - w.t * 26); c.fillStyle = LIGHT; c.fillText(w.text, w.x, w.y - w.t * 26); c.globalAlpha = 1; return true })
   }
 
   banner({ title, line }) {
