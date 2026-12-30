@@ -1,0 +1,2 @@
+{ "name": "Brick Badaboum", "short_name": "Badaboum", "start_url": "./", "display": "standalone", "orientation": "portrait", "background_color": "#0b3640", "theme_color": "#0b3640",
+  "icons": [{ "src": "assets/icon.svg", "type": "image/svg+xml", "sizes": "any" }, { "src": "assets/icon-512.png", "type": "image/png", "sizes": "512x512" }] }
