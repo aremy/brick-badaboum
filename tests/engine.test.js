@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Game, WIDTHS, BW, BH, PADDLE_Y } from '../js/engine.js'
 import { CAPS, BRICKS, BALL_TIME } from '../js/catalog.js'
 import { S } from '../js/strings.js'
-import { PADDLES, BALLS, ICONS } from '../js/draw.js'
+import { PADDLES, BALLS, hasGlyph } from '../js/draw.js'
 import { FEATS, count, owned } from '../js/progress.js'
 
 const at = (type, col, row) => ({ type, x: col * BW, y: 100 + row * BH, w: BW, h: BH, row, col })
@@ -39,7 +39,7 @@ test('pétard, clé, casque, mystère, acier', () => {
   g = make([['?', 5, 1]]); g.damage(g.bricks[0], 1); assert.equal(g.left, 1); assert.notEqual(g.bricks[0].type, '?')
 })
 
-test('bombes et frelons : un choc rétrécit, un tir n’arrête que les non blindés', () => {
+test('bombes et intrus : un choc rétrécit, un tir n’arrête que les non blindés', () => {
   for (const armor of [false, true]) {
     const g = make([['1', 0, 0]]); g.foes = [{ kind: 'bomb', armor, x: 220, y: 300, vy: 50, t: 0 }]; g.shots = [{ x: 220, y: 330 }]; run(g, 0.2)
     assert.equal(g.foes.length, armor ? 1 : 0)
@@ -57,7 +57,7 @@ test('un bonus tiré est toujours utile', () => {
 test('textes en deux langues, signes et récompenses au complet', () => {
   for (const [k, v] of Object.entries(S)) assert.ok(v.length === 2 && v[0] && v[1], k)
   for (const d of [...Object.values(BRICKS), ...Object.values(CAPS)]) for (const f of ['name', 'text']) assert.ok(d[f].length === 2 && d[f][0] && d[f][1])
-  for (const [k, c] of Object.entries(CAPS)) { assert.ok(ICONS[k], k); if (c.opp) assert.ok(CAPS[c.opp].good !== c.good, k) }
+  for (const [k, c] of Object.entries(CAPS)) { assert.ok(hasGlyph(k), k); if (c.opp) assert.ok(CAPS[c.opp].good !== c.good, k) }
   const s = { stars: { 1: 7 }, feats: {} }
   for (const i of [...PADDLES, ...BALLS]) { if (typeof i.need === 'string') assert.ok(FEATS[i.need] && S[i.need], i.id); else assert.ok(i.need <= 300); owned(i, s) }
   assert.equal(count(5), 2)

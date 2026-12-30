@@ -17,7 +17,8 @@ Casse-brique statique : HTML, CSS et modules JavaScript, sans dépendance ni com
 
 ## Décisions
 
-- **Style** : jouet et affiche sérigraphiée des années 70. Grands aplats, une palette par monde, briques épaisses à ombre dure. Pas de néon, de dégradé ni de reflet.
+- **Style** : rétro-futuriste, entre Tron et Space Invaders. Fonds sombres et colorés, un décor en lignes par monde, plaques à liseré lumineux et coins en escalier, signes et intrus en petits carrés, ruban de lumière derrière la balle. Des allusions au pixel art, pas du pixel art : tout reste net et vectoriel. Ne pas reprendre les dessins de Space Invaders ni de Tron.
+- **Lueurs** : `shadowBlur` seulement dans les dessins gardés en mémoire (`sprite`, `stamp`), jamais à chaque image, sauf pour le titre avant le lancer.
 - **Effets** : raquette = permanent jusqu'au contraire, d'un niveau à l'autre et même après une balle perdue. Balle = 14 secondes. Le contraire annule d'abord.
 - **Lisibilité** : bonus et malus se distinguent par la forme, pas seulement par la couleur. Chaque brique a son signe.
 - **Équité** : rien à acheter. Un ennemi ne coûte jamais une balle. Aide gratuite après 3 échecs, passage possible après 6. Quand il reste peu de briques et que rien ne casse, un bonus utile tombe.

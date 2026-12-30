@@ -281,7 +281,7 @@ export class Game {
     })
   }
 
-  // ---- Bombes et frelons
+  // ---- Bombes et intrus
   moveFoes(dt) {
     const p = this.paddle
     this.foes = this.foes.filter((f) => {

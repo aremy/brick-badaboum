@@ -34,8 +34,8 @@ function picture(w, hh, paint, zoom = 1) {
   const r = Math.min(3, devicePixelRatio || 1) * zoom, e = h('canvas', { width: w * r, height: hh * r, style: `width:${w * zoom}px;height:${hh * zoom}px`, 'aria-hidden': 'true' }), c = e.getContext('2d')
   c.scale(r, r); paint(c); return e
 }
-const brickPic = (type, ink = world().inks[0], zoom = 1.7) => picture(42, 24, (c) => { c.translate(1, 1); const def = BRICKS[type]; brick(c, { type, hp: def.hp, max: def.hp, w: 40, h: 21 }, ink) }, zoom)
-const capPic = (kind, zoom = 1.7) => picture(42, 28, (c) => { c.translate(21, 13); capsule(c, kind, CAPS[kind].good) }, zoom)
+const brickPic = (type, ink = world().inks[0], zoom = 1.5) => picture(52, 33, (c) => { c.translate(6, 6); const def = BRICKS[type]; brick(c, { type, hp: def.hp, max: def.hp, w: 40, h: 21 }, ink) }, zoom)
+const capPic = (kind, zoom = 1.5) => picture(52, 34, (c) => { c.translate(26, 17); capsule(c, kind, CAPS[kind].good) }, zoom)
 const starPic = (on) => { const e = h('span', { class: on ? 'star on' : 'star', 'aria-hidden': 'true' }); return e }
 
 // ---- État
@@ -45,7 +45,7 @@ const world = () => worldOf(look)
 const playing = () => screen === 'game'
 
 function paint(level) {
-  look = level; const w = world(); view.theme(w)
+  look = level; const w = world(); view.theme(w); document.documentElement.style.setProperty('--glow', w.inks[0] + '55')
   for (const [k, v] of Object.entries({ bg: w.bg, tone: w.tone, shade: w.shade, accent: w.inks[0], second: w.inks[1] })) document.documentElement.style.setProperty(`--${k}`, v)
   $('meta[name=theme-color]').content = w.shade
 }
@@ -78,7 +78,7 @@ function start(level, { kit = freshKit(), lives = 3, help = false } = {}) {
   const types = [...new Set(levelBricks(level).map((b) => b.type))].filter((x) => x !== '1' && (BRICKS[x].from === level || !save.seen.includes(x)))
     .sort((a, b) => BRICKS[b].from - BRICKS[a].from).slice(0, 2)
   if (types.length) {
-    open('intro', [h('h2', {}, t(types.length > 1 ? 'newBricks' : 'newBrick')), h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 2), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), button(t('start'), close, 'main')])
+    open('intro', [h('h2', {}, t(types.length > 1 ? 'newBricks' : 'newBrick')), h('ul', { class: 'news' }, types.map((x) => h('li', {}, brickPic(x, undefined, 1.6), h('div', {}, h('h3', {}, tr(BRICKS[x].name)), h('p', {}, tr(BRICKS[x].text)))))), button(t('start'), close, 'main')])
     save.seen.push(...types.filter((x) => !save.seen.includes(x))); keep()
   }
 }
@@ -88,7 +88,7 @@ function firstTime(kind) {
   if (save.seen.includes(kind)) return
   save.seen.push(kind); keep()
   const c = CAPS[kind]
-  open('intro', [h('h2', {}, t(c.good ? 'firstGood' : 'firstBad')), h('ul', { class: 'news' }, h('li', {}, capPic(kind, 2), h('div', {}, h('h3', {}, tr(c.name)), h('p', {}, tr(c.text)), effectNote(kind)))), button(t('goOn'), close, 'main')])
+  open('intro', [h('h2', {}, t(c.good ? 'firstGood' : 'firstBad')), h('ul', { class: 'news' }, h('li', {}, capPic(kind, 1.6), h('div', {}, h('h3', {}, tr(c.name)), h('p', {}, tr(c.text)), effectNote(kind)))), button(t('goOn'), close, 'main')])
 }
 
 const soundLabel = () => `${t('sound')}${L ? '' : ' '}: ${t(save.sound ? 'on' : 'off')}`
@@ -154,7 +154,7 @@ const SCREENS = {
     return [h('h1', { class: 'hidden' }, 'Brick Badaboum'), h('nav', {}, button(fresh ? t('play') : t('resume', { n: level }), () => start(level, { kit: { ...freshKit(), ...kit }, lives }), 'main'),
       h('div', { class: 'pair' }, button(t('levels'), () => go('levels')), button(t('styles'), () => go('styles')), button(t('book'), () => go('book')), button(t('settings'), () => go('settings'))), !fresh && starSum())]
   },
-  levels: () => [heading('levels'), starSum(), WORLDS.map((w, i) => h('section', { class: 'world', style: `--bg:${w.bg};--shade:${w.shade};--ink1:${w.inks[0]};--ink2:${w.inks[1]}` }, h('h2', {}, tr(w.name)), h('ol', {}, [...Array(10)].map((_, j) => {
+  levels: () => [heading('levels'), starSum(), WORLDS.map((w, i) => h('section', { class: 'world', style: `--bg:${w.bg};--shade:${w.shade};--tone:${w.tone};--accent:${w.inks[0]}` }, h('h2', {}, tr(w.name)), h('ol', {}, [...Array(10)].map((_, j) => {
     const n = i * 10 + j + 1, off = n > save.open, s = count(save.stars[n])
     return h('li', {}, button([h('b', {}, n), h('span', { class: 'stars' }, [0, 1, 2].map((q) => starPic(q < s)))], () => start(n), s ? 'done' : '', { disabled: off, 'aria-label': `${t('level', { n })}, ${t('needStars', { n: s })}` }))
   }))))],
@@ -162,7 +162,7 @@ const SCREENS = {
     const tabs = { bricks: ['bricks', 'brickText'], good: ['good', 'goodText'], bad: ['bad', 'badText'] }, list = h('div', { role: 'tabpanel' }), row = h('div', { class: 'tabs', role: 'tablist' })
     const pick = (k) => {
       for (const b of row.children) b.setAttribute('aria-selected', b.dataset.k === k)
-      const all = k === 'bricks' ? Object.entries(BRICKS).sort((a, b) => a[1].from - b[1].from).map(([x, d]) => [brickPic(x, undefined, 1.6), d]) : Object.entries(CAPS).filter(([, c]) => c.good === (k === 'good')).sort((a, b) => a[1].from - b[1].from).map(([x, d]) => [capPic(x, 1.6), d])
+      const all = k === 'bricks' ? Object.entries(BRICKS).sort((a, b) => a[1].from - b[1].from).map(([x, d]) => [brickPic(x, undefined, 1.4), d]) : Object.entries(CAPS).filter(([, c]) => c.good === (k === 'good')).sort((a, b) => a[1].from - b[1].from).map(([x, d]) => [capPic(x, 1.4), d])
       list.replaceChildren(h('p', { class: 'lead' }, t(tabs[k][1])), h('ul', { class: 'book' }, all.map(([pic, d]) => h('li', {}, pic, h('div', {}, h('h2', {}, tr(d.name)), h('p', {}, tr(d.text)), h('p', { class: 'note' }, t('from', { n: d.from })))))))
     }
     row.append(...Object.keys(tabs).map((k) => button(t(tabs[k][0]), () => pick(k), '', { role: 'tab', 'data-k': k }))); pick('bricks')
@@ -180,7 +180,7 @@ const SCREENS = {
       button(t('reset'), (e) => { if (!sure) { sure = true; e.target.textContent = t('resetSure') } else { erase(); dressUp(); paint(1); demo(); e.target.textContent = t('resetDone'); e.target.disabled = true } }, 'danger')]
   },
 }
-const stylePic = (k, i) => (k === 'paddle' ? picture(100, 24, (c) => { c.translate(50, 5); i.draw(c, 90, 14) }) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c) }, 1.7))
+const stylePic = (k, i) => (k === 'paddle' ? picture(100, 26, (c) => { c.translate(50, 6); i.draw(c, 90, 14) }) : picture(26, 26, (c) => { c.translate(13, 13); i.draw(c) }, 1.7))
 function toggle(k) { save[k] = !save[k]; sound.on = save.sound; view.shaking = save.shake; keep(); if (save.sound) wake() }
 
 let dials = {}
@@ -271,7 +271,7 @@ function resize() {
 addEventListener('resize', resize)
 sound.on = save.sound; view.shaking = save.shake
 dressUp(); paint(save.open); resize(); demo(); show()
-Promise.all([document.fonts.load('20px "Dela Gothic One"'), document.fonts.load('600 15px "Familjen Grotesk"')]).finally(() => { view.sprites.clear(); requestAnimationFrame(frame) })
+Promise.all([document.fonts.load('800 20px Tektur'), document.fonts.load('500 15px "Chakra Petch"')]).finally(() => { view.sprites.clear(); requestAnimationFrame(frame) })
 
 // Pour les essais dans un navigateur : ?essai ouvre l'accès à la partie en cours
 if (new URLSearchParams(location.search).has('essai')) window.essai = { get game() { return game }, start(...a) { dressUp(); start(...a) }, go, home, save, auto() { bot = new Bot(game, { error: 0.4 }) } }

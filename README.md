@@ -9,7 +9,7 @@ Un casse-brique de 100 niveaux, sur téléphone et ordinateur, en français et e
 - **100 niveaux** dessinés à la main, en dix mondes. La balle accélère doucement et une nouvelle brique arrive régulièrement, avec une courte explication.
 - **18 briques** : solides, explosives, mobiles, fantômes, casquées, à cadenas… Chacune se reconnaît à son signe, sauf la brique mystère.
 - **12 bonus et 7 malus**. Un effet sur la raquette reste jusqu'à son contraire ; un effet sur la balle dure 14 secondes.
-- **Bombes et frelons** : un tir les arrête, sauf s'ils sont blindés. Un choc rétrécit la raquette d'un cran, il ne coûte jamais une balle.
+- **Bombes et intrus** : un tir les arrête, sauf s'ils sont blindés. Un choc rétrécit la raquette d'un cran, il ne coûte jamais une balle.
 - **Trois étoiles par niveau** : le finir, ne perdre aucune balle, battre le temps. Elles débloquent des raquettes et des balles, purement décoratives.
 - **Coup de pouce gratuit** après trois échecs ; après six, on peut passer au niveau suivant.
 
@@ -36,4 +36,4 @@ Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, ch
 
 ## Polices
 
-[Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One) et [Familjen Grotesk](https://fonts.google.com/specimen/Familjen+Grotesk), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
+[Tektur](https://fonts.google.com/specimen/Tektur) et [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch), sous licence SIL OFL (`assets/LICENSE-fonts.txt`). Dessins et sons sont produits par le code.
