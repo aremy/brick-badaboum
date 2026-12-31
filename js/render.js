@@ -193,7 +193,7 @@ export class View {
     if (dt && this.lastX !== null) this.lean += (Math.max(-1, Math.min(1, (p.x - this.lastX) / dt / 1800)) * 0.08 - this.lean) * Math.min(1, dt * 20)
     this.lastX = p.x
     c.save(); c.translate(p.x + (p.stun > 0 ? Math.round(Math.sin(this.t * 60)) * 3 : 0), PADDLE_Y + this.squash * 4)
-    if (!calm.matches) { c.translate(0, PADDLE_H / 2); c.rotate(this.lean); c.scale(1 + this.squash * 0.07, 1 - this.squash * 0.28); c.translate(0, -PADDLE_H / 2) } // elle s'écrase au rebond, et penche dans son élan
+    if (!calm.matches) { c.translate(0, PADDLE_H / 2); c.rotate(this.lean); c.translate(0, -PADDLE_H / 2) } // elle penche dans son élan
     c.fillStyle = LIGHT; if (g.kit.gun) for (const x of g.kit.gun === 2 ? [-p.w / 2 + 7, p.w / 2 - 7] : [0]) c.fillRect(x - 1.5, -8, 3, 9)
     if (p.stun > 0) c.globalAlpha = 0.45
     this.paddle.draw(c, p.w, PADDLE_H, this.world.inks[0], this.look.x, this.look.y); c.globalAlpha = 1

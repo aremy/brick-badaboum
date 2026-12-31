@@ -1,6 +1,6 @@
 // Dessin des briques, capsules, ennemis, raquettes et balles. Tout est produit par le code : aucune image.
 // Le vocabulaire : aplats et traits fins, une couleur à la fois. Ni ombre, ni dégradé, ni halo : c'est net et rapide à dessiner.
-export const LIGHT = '#f1f4f7', DARK = '#0e1116', RED = '#ff3d4e', STEEL = '#8a94a3', AMBER = '#ffa726', GREEN = '#2fe6a0', MINT = '#5df0b0', GOLD = '#ffcf4a'
+export const LIGHT = '#f1f4f7', DARK = '#0e1116', RED = '#ff3d4e', STEEL = '#8a94a3', AMBER = '#ffa726', GREEN = '#2fe6a0', MINT = '#5df0b0'
 
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 export const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') }
@@ -20,6 +20,10 @@ const poly = (c, pts, col) => { c.beginPath(); pts.forEach(([x, y]) => c.lineTo(
 
 // ---- Signes des bonus, des malus et des briques, dans un carré de 20 centré sur 0,0
 const SIGNS = {
+  // Une boîte, son couvercle, un nœud : le ruban est en creux
+  g: (c, k) => {
+    for (const s of [-1, 1]) { rect(c, s < 0 ? -9.5 : 1.2, -3.6, 8.3, 3.6, k); rect(c, s < 0 ? -8.2 : 1.2, 1.2, 7, 7.6, k); c.beginPath(); c.moveTo(0, -4.6); c.quadraticCurveTo(s * 2, -10.6, s * 6, -9.4); c.quadraticCurveTo(s * 8, -6, 0, -4.6); c.lineWidth = 1.8; c.strokeStyle = k; c.stroke() }
+  },
   wide: (c, k) => { round(c, -4, -2, 8, 4, 1, k); arrow(c, -9, -1, k); arrow(c, 9, 1, k) },
   narrow: (c, k) => { round(c, -2.5, -2, 5, 4, 1, k); arrow(c, -4.5, 1, k); arrow(c, 4.5, -1, k) },
   gun: (c, k) => { round(c, -2, -1, 4, 6, 1, k); round(c, -6, 3, 12, 3, 1, k); disc(c, 0, -5, 1.8, k) },
@@ -53,7 +57,7 @@ export function sign(c, key, x, y, z, col) { c.save(); c.translate(x, y); c.scal
 export const hasSign = (k) => !!SIGNS[k]
 
 // ---- Briques : pleine quand un coup suffit ; un contour, avec un segment par coup restant, quand elle résiste
-export const inkOf = (type, ink) => ({ '#': STEEL, '?': LIGHT, x: '#ff5a1f', b: AMBER, B: AMBER, n: MINT, N: MINT, g: GOLD }[type] || ink)
+export const inkOf = (type, ink) => ({ '#': STEEL, '?': LIGHT, x: '#ff5a1f', b: AMBER, B: AMBER, n: MINT, N: MINT }[type] || ink)
 /** La forme seule : sert à l'ombre et à l'éclair blanc */
 export function shape(c, { w, h, glyph }, col) {
   if (!glyph) return cutRect(c, 0.5, 0.5, w - 1, h - 1, col)
@@ -65,19 +69,9 @@ export function brick(c, k, rowInk) {
   const solid = '1gx?'.includes(type), mark = solid ? DARK : ink, body = mix(ink, '#05080c', 0.86)
   const frame = (col, t = 1.4) => { c.lineWidth = t; c.lineJoin = 'miter'; c.strokeStyle = col; cutPath(c, 1 + t / 2, 1 + t / 2, w - 2 - t, h - 2 - t); c.stroke() }
   cutRect(c, 1, 1, w - 2, h - 2, solid ? ink : type === '#' ? '#2a323d' : body)
-  if (type === '1') { c.lineWidth = 1.2; c.strokeStyle = mix(ink, '#05080c', 0.3); cutPath(c, 4.5, 4.5, w - 9, h - 9, 2.5); c.stroke() } // le double contour des gardiens
   if (!solid && type !== '#') frame('BNl'.includes(type) ? STEEL : ink, 'BNl'.includes(type) ? 2.4 : 1.4)
   const cells = () => { const q = Math.min(6, 24 / max); for (let i = 0; i < max; i++) round(c, cx + (i - (max - 1) / 2) * (q + 2.4) - q / 2, cy - 2, q, 4, 2, i < hp ? ink : mix(ink, '#05080c', 0.72)) }
   const art = {
-    g: () => { // la brique entière est un paquet : ruban en croix, gros nœud
-      const dark = '#b3172c'
-      rect(c, 1, cy - 1.8, w - 2, 3.6, RED); rect(c, cx - 2.4, 1, 4.8, h - 2, RED)
-      for (const s of [-1, 1]) {
-        poly(c, [[cx, cy], [cx + s * 8, cy + 7.5], [cx + s * 3.6, cy + 8]], dark) // les pans
-        c.beginPath(); c.moveTo(cx, cy); c.bezierCurveTo(cx + s * 4, cy - 10, cx + s * 13, cy - 9, cx + s * 11.5, cy - 1.5); c.bezierCurveTo(cx + s * 10.5, cy + 4, cx + s * 4, cy + 2.5, cx, cy); c.fillStyle = RED; c.fill(); c.lineWidth = 1.1; c.strokeStyle = dark; c.stroke()
-      }
-      disc(c, cx, cy, 2.7, dark)
-    },
     2: cells, 3: cells, 5: cells,
     m: () => { cells(); for (const [px, t] of [[6.5, -1], [w - 6.5, 1]]) poly(c, [[px + t * 2.4, cy], [px - t * 1.4, cy - 3.4], [px - t * 1.4, cy + 3.4]], ink) },
     '#': () => { for (const x of [0.3, 0.5, 0.7]) line(c, [[w * x - 3, cy + 4], [w * x + 3, cy - 4]], 1.3, '#4d5968') },
@@ -90,7 +84,7 @@ export function brick(c, k, rowInk) {
 
 /** Bonus : plaque claire. Malus : losange rouge. La forme suffit à les distinguer. */
 export function capsule(c, kind, good) {
-  if (good) { round(c, -18, -9.5, 36, 19, 9.5, LIGHT); c.beginPath(); c.roundRect(-15.5, -7, 31, 14, 7); c.lineWidth = 1; c.strokeStyle = '#aab6c4'; c.stroke(); sign(c, kind, 0, 0, 0.86, DARK) } else { poly(c, [[-22, 0], [-12, -10], [12, -10], [22, 0], [12, 10], [-12, 10]], RED); sign(c, kind, 0, 0, 0.86, '#ffffff') }
+  if (good) { round(c, -18, -9.5, 36, 19, 9.5, LIGHT); sign(c, kind, 0, 0, 0.86, DARK) } else { poly(c, [[-22, 0], [-12, -10], [12, -10], [22, 0], [12, 10], [-12, 10]], RED); sign(c, kind, 0, 0, 0.86, '#ffffff') }
 }
 
 export function foe(c, f, t = 0) {
@@ -131,13 +125,14 @@ export function guard(c, w, ink, flat) {
 const slab = (c, w, h, a, b, r = 3) => { round(c, -w / 2, 0, w, h, r, b); round(c, -w / 2, 0, w, h - 4, r, a) }
 const clipSlab = (c, w, h, r) => { c.beginPath(); c.roundRect(-w / 2, 0, w, h, r); c.clip() }
 export const PADDLES = [
-  { id: 'plain', name: ['Vigie', 'Lookout'], need: 0, draw: (c, w, h, ink = '#4fd8f0', dx = 0, dy = -0.6) => { // un petit vaisseau, cousin des gardiens, qui suit la balle des yeux
+  { id: 'plain', name: ['Trait', 'Line'], need: 0, draw: (c, w, h, ink = '#4fd8f0') => { round(c, -w / 2, 1, w, 8, 4, ink); rect(c, -w / 2 + 11, 1, w - 22, 8, LIGHT) } },
+  { id: 'pencil', name: ['Crayon', 'Pencil'], need: 8, draw: (c, w, h) => { c.save(); clipSlab(c, w, h, 3); c.fillStyle = '#f2b632'; c.fillRect(-w / 2, 0, w, h); c.fillStyle = '#d2901c'; c.fillRect(-w / 2, h * 0.62, w, h); c.fillStyle = '#ef8fa3'; c.fillRect(-w / 2, 0, 8, h); c.fillStyle = STEEL; c.fillRect(-w / 2 + 8, 0, 5, h); poly(c, [[w / 2 - 15, 0], [w / 2, h / 2], [w / 2 - 15, h], [w / 2 + 2, h + 1], [w / 2 + 2, -1]], 'rgba(0,0,0,0)'); c.restore(); poly(c, [[w / 2 - 15, 0], [w / 2 + 3, h / 2], [w / 2 - 15, h]], '#f3dcb4'); poly(c, [[w / 2 - 3, h * 0.33], [w / 2 + 3, h / 2], [w / 2 - 3, h * 0.67]], '#6f7a8a') } },
+  { id: 'scout', name: ['Vigie', 'Lookout'], need: 'level10', draw: (c, w, h, ink = '#4fd8f0', dx = 0, dy = -0.6) => { // un petit vaisseau, cousin des gardiens, qui suit la balle des yeux
     const q = w / 2, half = [[0, 1], [q - 15, 1], [q - 8, -3], [q, 3], [q - 4, 9], [q - 14, h], [0, h]], hull = [...half, ...[...half].reverse().map(([x, y]) => [-x, y])]
     poly(c, hull, mix(ink, '#05080c', 0.72)); line(c, [...hull, hull[0], hull[1]], 2, LIGHT)
     for (const s of [-1, 1]) poly(c, [[s * (q - 14), 3.5], [s * (q - 8), 0], [s * (q - 3), 3.6], [s * (q - 6), 8], [s * (q - 14), 10.5]], ink)
     eye(c, dx * Math.max(0, q - 24), 7.4, 5, dx, dy)
   } },
-  { id: 'pencil', name: ['Crayon', 'Pencil'], need: 8, draw: (c, w, h) => { c.save(); clipSlab(c, w, h, 3); c.fillStyle = '#f2b632'; c.fillRect(-w / 2, 0, w, h); c.fillStyle = '#d2901c'; c.fillRect(-w / 2, h * 0.62, w, h); c.fillStyle = '#ef8fa3'; c.fillRect(-w / 2, 0, 8, h); c.fillStyle = STEEL; c.fillRect(-w / 2 + 8, 0, 5, h); poly(c, [[w / 2 - 15, 0], [w / 2, h / 2], [w / 2 - 15, h], [w / 2 + 2, h + 1], [w / 2 + 2, -1]], 'rgba(0,0,0,0)'); c.restore(); poly(c, [[w / 2 - 15, 0], [w / 2 + 3, h / 2], [w / 2 - 15, h]], '#f3dcb4'); poly(c, [[w / 2 - 3, h * 0.33], [w / 2 + 3, h / 2], [w / 2 - 3, h * 0.67]], '#6f7a8a') } },
   { id: 'bread', name: ['Baguette', 'Baguette'], need: 20, draw: (c, w, h) => { slab(c, w, h, '#dd9a45', '#a9641f', 7); for (let x = -w / 2 + 12; x < w / 2 - 8; x += 13) line(c, [[x, 7], [x + 6, 3]], 2.6, '#f8dba4') } },
   { id: 'piano', name: ['Piano', 'Piano'], need: 35, draw: (c, w, h) => { round(c, -w / 2, 0, w, h, 3, STEEL); const n = Math.round(w / 9), k = (w - 4) / n; for (let i = 0; i < n; i++) { round(c, -w / 2 + 2 + i * k + 0.5, 2, k - 1, h - 4, 1, LIGHT) } for (let i = 1; i < n; i++) if (![0, 3].includes(i % 7)) { c.fillStyle = DARK; c.fillRect(-w / 2 + 2 + i * k - 1.8, 2, 3.6, h * 0.42) } } },
   { id: 'skate', name: ['Skate', 'Skateboard'], need: 55, draw: (c, w, h) => { for (const x of [-w / 2 + 14, w / 2 - 14]) { disc(c, x, h - 2, 4.2, '#f7c948'); disc(c, x, h - 2, 1.5, DARK) } round(c, -w / 2, 2, w, 7, 4, '#2c8d88'); round(c, -w / 2 + 2, 0, w - 4, 4, 2, '#dfe5ec') } },
@@ -151,7 +146,7 @@ export const PADDLES = [
 ]
 /** Dessinées avec un rayon de 10, centrées sur 0,0 */
 export const BALLS = [
-  { id: 'plain', name: ['Point', 'Dot'], need: 0, draw: (c) => { disc(c, 0, 0, 10, '#ffffff'); ring(c, 0, 0, 5.4, 1.6, '#9fb0c2') } },
+  { id: 'plain', name: ['Point', 'Dot'], need: 0, draw: (c) => disc(c, 0, 0, 10, '#ffffff') },
   { id: 'orange', trail: '#f28a1e', name: ['Orange', 'Orange'], need: 5, draw: (c) => { disc(c, 0, 0, 10, '#f28a1e'); disc(c, 0, 0, 8, '#ffe3ae'); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.beginPath(); c.moveTo(Math.cos(a) * 1.5, Math.sin(a) * 1.5); c.arc(0, 0, 7, a - 0.4, a + 0.4); c.closePath(); c.fillStyle = '#ffa93b'; c.fill() } } },
   { id: 'hoop', trail: '#e8752c', name: ['Basket', 'Basketball'], need: 14, draw: (c) => { disc(c, 0, 0, 10, '#e8752c'); line(c, [[-10, 0], [10, 0]], 1.6, DARK); line(c, [[0, -10], [0, 10]], 1.6, DARK); ring(c, -12, 0, 8, 1.6, DARK, -0.85, 0.85); ring(c, 12, 0, 8, 1.6, DARK, 2.3, 3.98) } },
   { id: 'eight', trail: '#cfe3ee', name: ['La huit', 'Eight ball'], need: 28, draw: (c) => { disc(c, 0, 0, 10, DARK); ring(c, 0, 0, 9.2, 1.6, '#cfe3ee'); disc(c, 0, 0, 5.4, LIGHT); ring(c, 0, -1.7, 1.4, 1.2, DARK); ring(c, 0, 1.6, 1.7, 1.2, DARK) } },
